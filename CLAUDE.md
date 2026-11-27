@@ -63,7 +63,10 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 - "Bảng màu xuất phát" là tham số (`xuatPhat`, mặc định `Mau.MAC_DINH`) để sau thêm 14 bộ màu có sẵn.
 
 ### Tính năng UI
-- Hàng 15 ô màu + ô trong suốt ở trên lưới; dòng tóm tắt "Cần chỉnh n/15 ô · Màu nhiều ô nhất: số s".
+- Hàng 15 ô màu + ô trong suốt ở trên lưới, hiện **màu ô đang có trong game** (`Mau.mauHienThiO`):
+  ô cần chỉnh mà chưa chỉnh trong game hiện màu mặc định + chấm màu đích; bấm "Đã chỉnh trong game" trong ngăn thì hiện màu đích (✓).
+  Cờ `daChinhGame` trên ô (chỉ lưu khi true; đổi nấc/về mặc định thì mất). Lưới và ảnh "Kết quả" luôn là màu bản vẽ.
+- Dòng tóm tắt: "Còn x/n ô cần chỉnh trong game" / "Đã chỉnh đủ màu" / "Không cần chỉnh màu nào" · "Màu nhiều ô nhất: số s".
 - Bấm ô màu → lọc lưới theo ô đó, mở ngăn thanh trượt (3 thanh chia nấc, kim chỉ, số). Bấm một nấc để tự chỉnh màu.
 - Lưới canvas có tọa độ hàng/cột, số ô màu trong ô, vạch đậm mỗi 4 ô, vạch giữa mỗi 16 ô.
 - Chế độ: Xem / Đánh dấu đã tô (kéo để đánh dấu nhiều ô) / Sửa ô (tô lại bằng ô màu đã chọn, kể cả trong suốt).

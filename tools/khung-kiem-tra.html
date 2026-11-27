@@ -30,6 +30,26 @@ function chayKichBan(d, w) {
     d.querySelector('.seg button[data-mode="paint"]').click(); const b = S.hi === -1;
     d.querySelector('.seg button[data-mode="mark"]').click(); return a && b;
   });
+  // Hàng ô màu theo tiến trình chỉnh trong game
+  const nutO = j => d.querySelector(`#hang-mau .o-mau[data-o="${j}"]`);
+  const j = [...d.querySelectorAll('#hang-mau .o-mau[data-trang-thai="can-chinh"]')].map(b => +b.dataset.o)[0];
+  const rgb = c => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+  thu('cho-o-can-chinh-hien-mau-mac-dinh', () =>
+    j >= 0 && nutO(j).style.background === rgb(w.eval('Mau').MAC_DINH[j].rgb) && !!nutO(j).querySelector('.dich'));
+  thu('bam-da-chinh-game', () => {
+    nutO(j).click();
+    d.querySelector('#ngan [data-act="da-chinh-game"]').click();
+    const a = S.o[j].daChinhGame === true && !nutO(j).querySelector('.dich') && nutO(j).dataset.daChinh === '1';
+    d.querySelector('#ngan [data-act="da-chinh-game"]').click();
+    return a && !S.o[j].daChinhGame;
+  });
+  thu('doi-nac-bo-da-chinh', () => {
+    d.querySelector('#ngan [data-act="da-chinh-game"]').click();
+    const h = S.o[j].pos.h, khac = h === 0 ? 1 : 0;
+    nac('h', khac).click();
+    return !S.o[j].daChinhGame;
+  });
+  thu('tom-tat-dem-con-lai', () => d.getElementById('tom-tat').textContent.startsWith('Còn '));
   thu('doi-tuy-chon-giu-chinh-sua', () => {
     d.querySelector('#hang-mau .o-mau[data-o="0"]').click();
     nac('h', 3).click();

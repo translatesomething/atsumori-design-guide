@@ -71,7 +71,7 @@ select{background:var(--soft);border:1.5px solid var(--line);border-radius:10px;
 .toggles{display:flex;gap:14px;flex-wrap:wrap}
 
 /* Hàng ô màu: giống thứ tự hàng màu trong game (15 ô + ô trong suốt ở cuối) */
-.hang-mau{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border-radius:16px;padding:8px 10px}
+.hang-mau{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:16px;padding:8px 10px}
 .o-mau{position:relative;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(0,0,0,.15);padding:0;cursor:pointer;
   display:grid;place-items:center;font:700 15px/1 "Baloo 2",sans-serif;transition:transform .12s}
 .o-mau .nhan{position:absolute;bottom:-5px;right:-6px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;
@@ -79,6 +79,10 @@ select{background:var(--soft);border:1.5px solid var(--line);border-radius:10px;
 .o-mau[data-trang-thai="can-chinh"] .nhan{background:var(--mustard);color:var(--mustard-ink);border-color:transparent}
 .o-mau[data-trang-thai="khong-dung"]{opacity:.45;border-style:dashed}
 .o-mau[data-trang-thai="trong-suot"]{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/10px 10px;color:#333}
+/* Chấm màu đích: ô cần chỉnh mà chưa chỉnh trong game (nền vẫn là màu game đang có) */
+.o-mau .dich{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;
+  border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.35)}
+.o-mau[data-da-chinh="1"] .nhan{background:var(--teal);color:#fff;border-color:transparent}
 .o-mau.chon{transform:scale(1.18);box-shadow:0 0 0 3px var(--mustard);z-index:1}
 .o-mau.mo{opacity:.35}
 .tom-tat{margin:8px 2px 10px;font-size:13.5px;color:var(--muted);min-height:1.2em}
