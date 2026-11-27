@@ -146,7 +146,14 @@ const Mau = (() => {
 
   const mauCuaO = (o, i, xuatPhat = MAC_DINH) => o.chinh ? rgbAt(o.pos.h, o.pos.v, o.pos.b) : xuatPhat[i].rgb.slice();
   const trangThaiO = (o, soO) => soO === 0 ? 'khong-dung' : o.chinh ? 'can-chinh' : 'dung-ngay';
+  // Màu ô i đang có trong game: ô cần chỉnh mà chưa chỉnh trong game vẫn mang màu xuất phát,
+  // kèm `dich` là màu cần đổi thành; ô không dùng luôn giữ màu xuất phát.
+  function mauHienThiO(o, i, soO, xuatPhat = MAC_DINH) {
+    if (trangThaiO(o, soO) !== 'can-chinh') return { nen: xuatPhat[i].rgb.slice(), dich: null };
+    const dich = mauCuaO(o, i, xuatPhat);
+    return o.daChinhGame === true ? { nen: dich, dich: null } : { nen: xuatPhat[i].rgb.slice(), dich };
+  }
 
-  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO, oMacDinh, datNac };
+  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO, oMacDinh, datNac, mauHienThiO };
 })();
 if (typeof module !== 'undefined') module.exports = Mau;

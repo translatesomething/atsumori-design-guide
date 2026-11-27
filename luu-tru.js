@@ -34,7 +34,11 @@ const LuuTru = (() => {
       const src = new Uint8ClampedArray(fromB64(d.src)), done = fromB64(d.done);
       if (src.length !== N2 * 4 || done.length !== N2) return null;
       return {
-        src, o: d.o.map(o => ({ chinh: o.chinh, pos: o.pos ? { h: o.pos.h, v: o.pos.v, b: o.pos.b } : null })),
+        src, o: d.o.map(o => {
+          const r = { chinh: o.chinh, pos: o.pos ? { h: o.pos.h, v: o.pos.v, b: o.pos.b } : null };
+          if (o.daChinhGame === true) r.daChinhGame = true;
+          return r;
+        }),
         grid: Int16Array.from(d.grid), done, settings: caiDat(d.settings, true),
         nums: d.nums !== false, guides: d.guides !== false, nganMo: d.nganMo !== false, daSua: d.daSua === true,
       };

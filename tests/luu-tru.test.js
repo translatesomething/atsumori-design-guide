@@ -10,7 +10,7 @@ const done = new Uint8Array(1024); done[7] = 1; done[300] = 1;
 const src = new Uint8ClampedArray(4096); src[11] = 200;
 const ttMau = {
   src, grid, done,
-  o: Mau.MAC_DINH.map((d, i) => i === 3 ? { chinh: true, pos: { h: 2, v: 3, b: 4 } } : { chinh: false, pos: d.pos ? { ...d.pos } : null }),
+  o: Mau.MAC_DINH.map((d, i) => i === 3 ? { chinh: true, pos: { h: 2, v: 3, b: 4 }, daChinhGame: true } : { chinh: false, pos: d.pos ? { ...d.pos } : null }),
   settings: { k: 12, fit: 'contain', dither: true, alpha: false, uuTien: false },
   nums: false, guides: true, nganMo: false, daSua: true,
 };
@@ -40,4 +40,11 @@ test('chuyển từ v1', () => {
   assert.strictEqual(tt.daSua, false);
   assert.strictEqual(LuuTru.chuyenV1('{"pal":[]}'), null);
   assert.strictEqual(LuuTru.chuyenV1(null), null);
+});
+
+test('daChinhGame không phải boolean thì coi như chưa chỉnh (không hỏng cả trạng thái)', () => {
+  const raw = LuuTru.ghi(ttMau).replace('"daChinhGame":true', '"daChinhGame":"x"');
+  const tt = LuuTru.doc(raw);
+  assert.ok(tt);
+  assert.strictEqual('daChinhGame' in tt.o[3], false);
 });
