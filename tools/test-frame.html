@@ -79,6 +79,31 @@ function runScenarios(d, w) {
     slotBtn(0).click();
     return ok;
   });
+  run('paint-mode-drawer-follows-paint-slot', () => {
+    slotBtn(4).click(); slotBtn(4).click(); // select slot 5, filter off again
+    d.querySelector('.seg button[data-mode="paint"]').click();
+    const a = S.paintSlot === 4 && S.selected === 4;
+    slotBtn(7).click();
+    const b = /^Ô 8 ·/.test(d.querySelector('#drawer .info').textContent);
+    slotBtn(-1).click();
+    const c = d.getElementById('drawer').hidden === true;
+    d.querySelector('.seg button[data-mode="mark"]').click();
+    return a && b && c;
+  });
+  run('drag-direction-comes-from-first-accepted-cell', () => {
+    // filter slot X; press on an already-marked cell of another slot, drag onto an unmarked X cell → X cell gets marked
+    const cv = d.getElementById('chart'), r = cv.getBoundingClientRect(), W = cv.clientWidth, L = Math.max(20, Math.round(W / 34)), cell = (W - L) / 32;
+    const at = i => ({ clientX: r.left + L + (i % 32 + 0.5) * cell, clientY: r.top + L + (Math.floor(i / 32) + 0.5) * cell, pointerId: 1, bubbles: true });
+    const x = S.grid.find(g => g >= 0), xi = S.grid.findIndex(g => g === x), yi = S.grid.findIndex(g => g >= 0 && g !== x);
+    S.done.fill(0); S.done[yi] = 1;
+    slotBtn(x).click(); // filter on slot x (mark mode)
+    cv.dispatchEvent(new w.PointerEvent('pointerdown', at(yi)));
+    cv.dispatchEvent(new w.PointerEvent('pointermove', at(xi)));
+    cv.dispatchEvent(new w.PointerEvent('pointerup', at(xi)));
+    const ok = S.done[xi] === 1;
+    slotBtn(x).click(); S.done.fill(0); // filter off, clean up
+    return ok;
+  });
   run('settings-change-keeps-manual-edits', () => {
     slotBtn(0).click();
     step('h', 3).click();
@@ -90,13 +115,19 @@ function runScenarios(d, w) {
 
 // ?reload=1: save the demo drawing to localStorage, reload the page without ?demo, and report what the restored page shows.
 function runReload(w) {
-  const S = w.__state, Store = w.eval('Store');
-  w.localStorage.setItem(Store.KEY, Store.serialize({ src: S.src, slots: S.slots, grid: S.grid, done: S.done, settings: S.settings,
-    nums: S.nums, guides: S.guides, drawerOpen: S.drawerOpen, edited: S.edited, presetUsed: S.presetUsed }));
-  const expected = S.presetUsed;
+  const S = w.__state, Store = w.eval('Store'), d0 = f.contentDocument;
+  // progress + a pending (not applied) preset change, then save exactly what the app would save
+  S.done[S.grid.findIndex(g => g >= 0)] = 1;
+  const sel = d0.getElementById('preset'); sel.value = '5'; sel.dispatchEvent(new w.Event('change'));
+  const snap = w.__snapshot();
+  w.localStorage.setItem(Store.KEY, Store.serialize(snap));
+  const expected = snap.presetUsed, counts = new Array(15).fill(0); snap.grid.forEach(g => { if (g >= 0) counts[g]++; });
+  const mostUsed = counts.indexOf(Math.max(...counts));
   f.onload = () => {
     const d = f.contentDocument, opt = d.querySelector('#preset option[value="0"]');
-    document.body.dataset.check = JSON.stringify({ reload: { option0: opt ? opt.textContent : '', summary: d.getElementById('summary').textContent, expectedPreset: expected } });
+    document.body.dataset.check = JSON.stringify({ reload: { option0: opt ? opt.textContent : '', summary: d.getElementById('summary').textContent, expectedPreset: expected,
+      presetValue: d.getElementById('preset').value, info: (d.querySelector('#drawer .info') || {}).textContent || '', mostUsed,
+      fitDisabled: d.getElementById('fit').disabled } });
     try { f.contentWindow.localStorage.removeItem(Store.KEY); } catch (e) {}
   };
   f.src = '../index.html';

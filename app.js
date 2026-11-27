@@ -16,6 +16,7 @@ const LABELS = {
 const S = {
   img: null, src: null, slots: null, grid: null, done: null,
   settings: { k: 15, fit: 'cover', dither: false, alpha: true, preferPreset: true, preset: 'auto' },
+  applied: null,       // settings the current drawing was made with (a pending change is not saved)
   mode: 'mark', nums: true, guides: true, drawerOpen: true,
   presetUsed: 0,       // starting preset used to make the pattern (0..13)
   presetResults: null, // results of trying all 14 presets on the last generate (not saved)
@@ -29,12 +30,12 @@ const base = () => Color.PRESETS[S.presetUsed]; // starting preset in use
 const colorOf = i => Color.slotColor(S.slots[i], i, base());
 function cellCounts() { const t = new Array(15).fill(0); if (S.grid) for (const g of S.grid) if (g >= 0) t[g]++; return t; }
 
+// What gets saved (also used by tools/test-frame.html to simulate a reload).
+const snapshot = () => ({ src: S.src, slots: S.slots, grid: S.grid, done: S.done, settings: S.applied || S.settings,
+  nums: S.nums, guides: S.guides, drawerOpen: S.drawerOpen, edited: S.edited, presetUsed: S.presetUsed });
 function save() {
   if (!S.grid || DEMO) return;
-  try {
-    localStorage.setItem(Store.KEY, Store.serialize({ src: S.src, slots: S.slots, grid: S.grid, done: S.done, settings: S.settings,
-      nums: S.nums, guides: S.guides, drawerOpen: S.drawerOpen, edited: S.edited, presetUsed: S.presetUsed }));
-  } catch (e) {}
+  try { localStorage.setItem(Store.KEY, Store.serialize(snapshot())); } catch (e) {}
 }
 function load() {
   if (DEMO) return false;
@@ -45,6 +46,8 @@ function load() {
   if (!st) return false;
   Object.assign(S, { src: st.src, slots: st.slots, grid: st.grid, done: st.done, settings: st.settings, nums: st.nums,
     guides: st.guides, drawerOpen: st.drawerOpen, edited: st.edited, presetUsed: st.presetUsed });
+  S.applied = { ...st.settings };
+  const t = cellCounts(); S.selected = t.indexOf(Math.max(...t)); // B1: open the drawer on the most-used slot
   return true;
 }
 
@@ -54,17 +57,16 @@ function generate() {
   if (!S.src) return;
   const { best, results } = Converter.pickPreset(S.src, S.settings);
   S.presetResults = results; S.presetUsed = S.settings.preset === 'auto' ? best : S.settings.preset;
+  S.applied = { ...S.settings };
   const { slots, grid } = results[S.presetUsed].pattern;
   S.slots = slots; S.grid = grid; S.done = new Uint8Array(N * N); S.filter = -1; S.paintSlot = 0; S.edited = false;
   const t = cellCounts(); S.selected = t.indexOf(Math.max(...t));
   setPending(false); renderAll(); save();
 }
 function doneCount() { let n = 0; if (S.done) for (let i = 0; i < N * N; i++) if (S.done[i] && S.grid[i] >= 0) n++; return n; }
-let lastFit = 'cover';
 function settingsChanged() {
   syncSettingsUI();
   if (!S.src) return;
-  if (S.settings.fit !== lastFit && !S.img) $('#applyHint').textContent = 'Chọn lại ảnh để đổi khung.';
   if (doneCount() > 0 || S.edited || S.slots.some(s => s.doneInGame === true)) setPending(true); else generate();
 }
 function setPending(on) {
@@ -74,7 +76,7 @@ function setPending(on) {
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) { $('#status').textContent = 'Tệp này không phải ảnh. Hãy chọn tệp PNG, JPG, GIF hoặc WebP.'; return; }
   const url = URL.createObjectURL(file), img = new Image();
-  img.onload = () => { S.img = img; lastFit = S.settings.fit; generate(); URL.revokeObjectURL(url); };
+  img.onload = () => { S.img = img; generate(); URL.revokeObjectURL(url); };
   img.onerror = () => { $('#status').textContent = 'Không đọc được ảnh này. Hãy thử một ảnh khác.'; };
   img.src = url;
 }
@@ -88,7 +90,7 @@ function demoImage() {
   x.fillStyle = '#2C7D6D'; x.beginPath(); x.moveTo(20, 256); x.quadraticCurveTo(40, 120, 120, 80); x.quadraticCurveTo(70, 160, 60, 256); x.fill();
   x.fillStyle = '#9BCB6C'; x.beginPath(); x.ellipse(205, 70, 34, 18, -0.6, 0, Math.PI * 2); x.fill();
   x.strokeStyle = '#2C7D6D'; x.lineWidth = 4; x.beginPath(); x.moveTo(180, 92); x.lineTo(232, 50); x.stroke();
-  S.img = c; lastFit = S.settings.fit; generate();
+  S.img = c; generate();
 }
 
 /* ---------- Drawing the grid ---------- */
@@ -161,6 +163,7 @@ function applyCell(i) {
   if (S.mode === 'mark') {
     if (S.grid[i] < 0) return;
     if (S.filter >= 0 && S.grid[i] !== S.filter) return;
+    if (drag.val === null) drag.val = S.done[i] ? 0 : 1;
     S.done[i] = drag.val;
   } else if (S.mode === 'paint') {
     if (S.grid[i] !== S.paintSlot) { S.grid[i] = S.paintSlot; S.done[i] = 0; S.edited = true; }
@@ -174,8 +177,8 @@ function statusFor(i) {
 cv.addEventListener('pointerdown', e => {
   if (!S.grid || S.mode === 'view') return;
   const i = cellAt(e); if (i < 0) return;
-  cv.setPointerCapture(e.pointerId);
-  drag = { val: S.done[i] ? 0 : 1 };
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  drag = { val: null }; // set by the first cell that is actually marked/unmarked
   applyCell(i); reqDraw(); e.preventDefault();
 });
 cv.addEventListener('pointermove', e => {
@@ -258,7 +261,7 @@ function setSlot(i, slot) {
 const clickStep = (i, k, val) => setSlot(i, Color.setStep(S.slots[i], i, k, val, base()));
 function renderDrawer() {
   const el = $('#drawer');
-  const i = S.selected;
+  const i = S.mode === 'paint' ? S.paintSlot : S.selected;
   if (!S.grid || i < 0 || i > 14) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   const slot = S.slots[i], t = cellCounts(), status = Color.slotStatus(slot, t[i]);
@@ -330,7 +333,7 @@ function drawPreviewOut() {
 }
 function setMode(m) {
   S.mode = m;
-  if (m === 'paint') S.filter = -1; // in "Sửa ô" the row picks the paint colour; it no longer filters the grid
+  if (m === 'paint') { S.filter = -1; if (S.selected >= 0) S.paintSlot = S.selected; } // in "Sửa ô" the row picks the paint colour; it no longer filters the grid
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   cv.style.touchAction = m === 'view' ? 'pan-y pinch-zoom' : 'none';
   cv.style.cursor = m === 'view' ? 'default' : 'crosshair';
@@ -348,7 +351,9 @@ function renderPresetSelect() {
 function syncSettingsUI() {
   $('#k').value = S.settings.k; $('#kOut').textContent = S.settings.k;
   renderPresetSelect();
-  $('#fit').value = S.settings.fit; $('#dither').checked = S.settings.dither; $('#alpha').checked = S.settings.alpha;
+  $('#fit').value = S.settings.fit;
+  const noOriginal = !!S.src && !S.img; // after a reload only the 32×32 sample is kept
+  $('#fit').disabled = noOriginal; $('#fit').title = noOriginal ? 'Chọn lại ảnh để đổi khung' : ''; $('#dither').checked = S.settings.dither; $('#alpha').checked = S.settings.alpha;
   $('#prefer-preset').checked = S.settings.preferPreset;
   $('#nums').checked = S.nums; $('#guides').checked = S.guides;
 }
@@ -369,6 +374,7 @@ window.addEventListener('paste', e => {
   if (it) loadFile(it.getAsFile());
 });
 $('#demo').onclick = demoImage;
+$('#upload').onclick = () => $('#file').click();
 $('#k').addEventListener('input', e => { $('#kOut').textContent = e.target.value; });
 $('#k').addEventListener('change', e => { S.settings.k = +e.target.value; settingsChanged(); });
 $('#fit').addEventListener('change', e => { S.settings.fit = e.target.value; settingsChanged(); });
@@ -376,7 +382,7 @@ $('#dither').addEventListener('change', e => { S.settings.dither = e.target.chec
 $('#alpha').addEventListener('change', e => { S.settings.alpha = e.target.checked; settingsChanged(); });
 $('#preset').addEventListener('change', e => { const v = e.target.value; S.settings.preset = v === 'auto' ? 'auto' : +v; settingsChanged(); });
 $('#prefer-preset').addEventListener('change', e => { S.settings.preferPreset = e.target.checked; settingsChanged(); });
-$('#apply').onclick = () => { lastFit = S.settings.fit; generate(); };
+$('#apply').onclick = generate;
 $('#nums').addEventListener('change', e => { S.nums = e.target.checked; save(); reqDraw(); });
 $('#guides').addEventListener('change', e => { S.guides = e.target.checked; save(); reqDraw(); });
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -385,7 +391,6 @@ new ResizeObserver(() => layout()).observe($('#chartWrap'));
 if (document.fonts) document.fonts.ready.then(reqDraw);
 
 if (load()) {
-  lastFit = S.settings.fit;
   // Per-preset edit counts are not saved; recompute them for the preset select only (the restored drawing is untouched).
   if (S.src) S.presetResults = Converter.pickPreset(S.src, S.settings).results;
 }
@@ -393,6 +398,7 @@ renderAll();
 
 if (DEMO) {
   window.__state = S; // read by tools/test-frame.html when running interaction scenarios
+  window.__snapshot = snapshot;
   demoImage();
   S.selected = 0; renderPalette();
   // WCAG contrast of an element's text against the first opaque background behind it.
@@ -417,6 +423,7 @@ if (DEMO) {
     },
     intro: (document.getElementById('intro') || {}).textContent || '',
     paletteOneRow: new Set(rowTops).size === 1,
+    uploadIsButton: document.querySelector('.pill-brown').tagName === 'BUTTON',
     introBelowLogo: document.querySelector('.logo').getBoundingClientRect().bottom <= document.getElementById('intro').getBoundingClientRect().top,
     slotCount: document.querySelectorAll('#palette-row .slot').length,
     stepCount: document.querySelectorAll('#drawer .step').length,

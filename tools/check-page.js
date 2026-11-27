@@ -34,6 +34,9 @@ if (c && reload) {
     const n = c.reload.expectedPreset;
     const want = n > 0 ? `Chọn bộ màu số ${n + 1}` : 'Dùng bảng màu mặc định';
     if (!c.reload.summary.startsWith(want)) errors.push(`after reload the summary should start with "${want}": "${c.reload.summary}"`);
+    if (c.reload.presetValue !== 'auto') errors.push(`a preset change that was never applied must not survive a reload (select shows "${c.reload.presetValue}")`);
+    if (!c.reload.info.startsWith(`Ô ${c.reload.mostUsed + 1} ·`)) errors.push(`after reload the drawer should open on the most-used slot ${c.reload.mostUsed + 1}: "${c.reload.info.slice(0, 20)}"`);
+    if (c.reload.fitDisabled !== true) errors.push('after reload (no original image) the "Khung ảnh" select must be disabled');
   }
 } else if (c) {
   if (c.slotCount !== 16) errors.push(`slotCount = ${c.slotCount}, expected 16`);
@@ -50,7 +53,8 @@ if (c && reload) {
   }
   if (!/Animal Crossing/.test(c.intro || '')) errors.push('the intro sentence explaining the tool is missing');
   if (c.introBelowLogo !== true) errors.push('the intro sentence must sit below the logo');
-  if (width >= 900 && c.paletteOneRow !== true) errors.push(`the 15 slots + transparent slot must fit on one row at width ${width}`);
+  if (c.uploadIsButton !== true) errors.push('the "Tải ảnh lên" pill must be a focusable button');
+  if (width >= 761 && c.paletteOneRow !== true) errors.push(`the 15 slots + transparent slot must fit on one row at width ${width}`);
   if (interact) {
     if (!c.interactions) errors.push('interaction scenarios did not run' + (c.error ? ': ' + c.error : ''));
     else for (const [name, ok] of Object.entries(c.interactions)) if (ok !== true) errors.push(`scenario ${name}: ${ok}`);

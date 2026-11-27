@@ -139,3 +139,7 @@ test('PRESETS: 14 presets, preset 1 is DEFAULT', () => {
   assert.strictEqual(Color.PRESETS[0], Color.DEFAULT);
   assert.ok(Color.PRESETS[13][2].lab);
 });
+
+test('displayColor: a slot marked done in game keeps the target fill even if it has no cells any more', () => {
+  assert.deepStrictEqual(Color.displayColor({ custom: true, pos: { h: 0, v: 14, b: 14 }, doneInGame: true }, 0, 0), { fill: [230, 6, 6], target: null });
+});

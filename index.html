@@ -54,7 +54,7 @@
             <select id="preset"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
           </div>
           <label class="check"><input type="checkbox" id="prefer-preset" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
-          <label class="check"><input type="checkbox" id="dither"> Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></label>
+          <label class="check"><input type="checkbox" id="dither"> <span>Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></span></label>
           <label class="check"><input type="checkbox" id="alpha" checked> Giữ vùng trong suốt</label>
           <div class="row"><button class="apply" id="apply" type="button">Áp dụng và tạo lại bản vẽ</button><span class="hint" id="applyHint"></span></div>
         </div>
@@ -105,7 +105,7 @@
 
   <!-- Main buttons, bottom right -->
   <div class="actions">
-    <label class="pill pill-brown" for="file"><span aria-hidden="true">＋</span> Tải ảnh lên</label>
+    <button class="pill pill-brown" id="upload" type="button"><span aria-hidden="true">＋</span> Tải ảnh lên</button>
     <button class="pill pill-teal" id="demo" type="button">Thử với ảnh mẫu</button>
   </div>
 

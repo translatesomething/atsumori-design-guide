@@ -21,9 +21,24 @@ const Converter = (() => {
     return new Uint8ClampedArray(c.getContext('2d').getImageData(0, 0, N, N).data);
   }
 
-  // src: RGBA 32×32 → {slots: 15 slots, grid: Int16Array(1024) of slot index 0..14 or -1, error: mean Lab error}
-  function makePattern(src, opts, base = M.DEFAULT) {
-    const { k: kMax, dither, alpha: keepAlpha, preferPreset } = opts;
+  function lloyd(labs, assign, cs, iters) {
+    for (let it = 0; it < iters; it++) {
+      let moved = false;
+      for (let j = 0; j < labs.length; j++) {
+        let b = 0, bd = Infinity; for (let c = 0; c < cs.length; c++) { const d = d2(labs[j], cs[c]); if (d < bd) { bd = d; b = c; } }
+        if (assign[j] !== b) { assign[j] = b; moved = true; }
+      }
+      const s = cs.map(() => [0, 0, 0, 0]);
+      for (let j = 0; j < labs.length; j++) { const a = s[assign[j]]; a[0] += labs[j][0]; a[1] += labs[j][1]; a[2] += labs[j][2]; a[3]++; }
+      cs.forEach((c, ci) => { const a = s[ci]; if (a[3]) { c[0] = a[0] / a[3]; c[1] = a[1] / a[3]; c[2] = a[2] / a[3]; } });
+      if (!moved) break;
+    }
+  }
+
+  // The preset-independent part: composite pixels, convert to Lab, k-means++ (fixed seed) and 30 Lloyd iterations.
+  // pickPreset computes this once and shares it across all 14 presets.
+  function prepare(src, opts) {
+    const { k: kMax, alpha: keepAlpha } = opts;
     const rgb = new Float32Array(N * N * 3), opaque = new Uint8Array(N * N);
     for (let i = 0; i < N * N; i++) {
       const a = src[i * 4 + 3] / 255;
@@ -32,14 +47,12 @@ const Converter = (() => {
       for (let c = 0; c < 3; c++) rgb[i * 3 + c] = src[i * 4 + c] * a + 255 * (1 - a);
     }
     const idx = []; for (let i = 0; i < N * N; i++) if (opaque[i]) idx.push(i);
-    let grid = new Int16Array(N * N).fill(-1);
-    if (!idx.length) return { slots: M.assignSlots([], base).slots, grid, error: 0 };
+    if (!idx.length) return { rgb, opaque, idx, labs: [], cents: [], assign: new Int16Array(0) };
 
     const labs = idx.map(i => M.rgb2lab(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]));
     const uniq = new Set(idx.map(i => `${rgb[i * 3] | 0},${rgb[i * 3 + 1] | 0},${rgb[i * 3 + 2] | 0}`));
     const k = Math.max(1, Math.min(kMax, uniq.size));
 
-    // k-means++ with a fixed seed
     const R = rng(42), cents = [labs[Math.floor(R() * labs.length)].slice()];
     const dist = new Float64Array(labs.length).fill(Infinity);
     while (cents.length < k) {
@@ -50,29 +63,28 @@ const Converter = (() => {
       cents.push(labs[Math.min(j, labs.length - 1)].slice());
     }
     const assign = new Int16Array(labs.length).fill(-1);
-    const lloyd = (cs, iters) => {
-      for (let it = 0; it < iters; it++) {
-        let moved = false;
-        for (let j = 0; j < labs.length; j++) {
-          let b = 0, bd = Infinity; for (let c = 0; c < cs.length; c++) { const d = d2(labs[j], cs[c]); if (d < bd) { bd = d; b = c; } }
-          if (assign[j] !== b) { assign[j] = b; moved = true; }
-        }
-        const s = cs.map(() => [0, 0, 0, 0]);
-        for (let j = 0; j < labs.length; j++) { const a = s[assign[j]]; a[0] += labs[j][0]; a[1] += labs[j][1]; a[2] += labs[j][2]; a[3]++; }
-        cs.forEach((c, ci) => { const a = s[ci]; if (a[3]) { c[0] = a[0] / a[3]; c[1] = a[1] / a[3]; c[2] = a[2] / a[3]; } });
-        if (!moved) break;
-      }
-    };
+    lloyd(labs, assign, cents, 30);
+    return { rgb, opaque, idx, labs, cents, assign };
+  }
+
+  // src: RGBA 32×32 → {slots: 15 slots, grid: Int16Array(1024) of slot index 0..14 or -1, error: mean Lab error}
+  // prep (optional) is prepare(src, opts), shared when trying several presets; it is not modified.
+  function makePattern(src, opts, base = M.DEFAULT, prep = prepare(src, opts)) {
+    const { dither, preferPreset } = opts;
+    const { rgb, opaque, idx, labs } = prep;
+    let grid = new Int16Array(N * N).fill(-1);
+    if (!idx.length) return { slots: M.assignSlots([], base).slots, grid, error: 0 };
+
+    const assign = Int16Array.from(prep.assign);
     const pick = cs => {
       const n = cs.map(() => 0); for (let j = 0; j < labs.length; j++) if (assign[j] >= 0) n[assign[j]]++;
       return M.pickColors(cs.map((lab, i) => ({ lab, n: n[i] })), { preferPreset, base });
     };
 
-    let work = cents;
-    lloyd(work, 30);
+    let work = prep.cents.map(c => c.slice());
     let pal;
     for (let round = 0; round < 3; round++) {
-      pal = pick(work); work = pal.map(p => p.lab.slice()); assign.fill(-1); lloyd(work, 3);
+      pal = pick(work); work = pal.map(p => p.lab.slice()); assign.fill(-1); lloyd(labs, assign, work, 3);
     }
     pal = pick(work);
 
@@ -107,8 +119,9 @@ const Converter = (() => {
   // Try each in-game preset as the starting palette. Best preset: fewest slots to edit, then closest colours
   // (smallest error), then fewest slider steps, then the lower preset number.
   function pickPreset(src, opts) {
+    const prep = prepare(src, opts);
     const results = M.PRESETS.map((base, preset) => {
-      const pattern = makePattern(src, opts, base);
+      const pattern = makePattern(src, opts, base, prep);
       let editCount = 0, totalSteps = 0;
       pattern.slots.forEach((slot, i) => {
         if (!slot.custom) return;
