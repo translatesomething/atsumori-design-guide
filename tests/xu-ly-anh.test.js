@@ -44,7 +44,7 @@ test('k = 4 thì tối đa 4 ô được dùng; chạy hai lần ra cùng kết 
 });
 
 // ---- chọn bộ màu xuất phát ----
-const thuTu = (a, b) => a.soCanChinh - b.soCanChinh || a.tongNac - b.tongNac || a.bo - b.bo;
+const thuTu = (a, b) => a.soCanChinh - b.soCanChinh || a.saiSo - b.saiSo || a.tongNac - b.tongNac || a.bo - b.bo;
 test('chonBo: ảnh toàn màu của bộ 1 → chọn bộ 1 (Review Focus 2)', () => {
   const r = XuLyAnh.chonBo(anh(() => [230, 40, 40, 255]), opts);
   assert.strictEqual(r.ds[0].soCanChinh, 0);
@@ -53,7 +53,8 @@ test('chonBo: ảnh toàn màu của bộ 1 → chọn bộ 1 (Review Focus 2)',
 test('chonBo: ảnh toàn màu chỉ bộ 14 có → bộ 14 không cần chỉnh (Review Focus 3)', () => {
   const r = XuLyAnh.chonBo(anh(() => [200, 200, 200, 255]), opts);
   assert.strictEqual(r.ds[13].soCanChinh, 0);
-  assert.strictEqual(r.ds[r.tot].soCanChinh, 0);
+  // bộ 7 cũng 0 ô nhưng chỉ có xám ngả xanh C9CDD8; bộ 14 có đúng C8C8C8 → hòa số ô thì chọn bộ giống ảnh hơn
+  assert.strictEqual(r.tot, 13);
 });
 test('chonBo: đủ 14 bộ, chọn đúng theo thứ tự, đủ nhanh (Review Focus 5)', () => {
   const t0 = Date.now();
