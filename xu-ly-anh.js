@@ -1,0 +1,105 @@
+// Từ ảnh tới bản vẽ 32×32: lấy mẫu, k-means trong Lab, chọn màu ACNH, dithering, xếp vào 15 ô.
+const XuLyAnh = (() => {
+  const M = (typeof require === 'function') ? require('./mau.js') : Mau;
+  const N = 32;
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // Chỉ chạy trên trình duyệt (cần canvas).
+  function sampleImage(img, fit) {
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, T = 512;
+    let c = document.createElement('canvas'); c.width = c.height = T;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (fit === 'cover') { const s = Math.min(W, H); x.drawImage(img, (W - s) / 2, (H - s) / 2, s, s, 0, 0, T, T); }
+    else { const sc = Math.min(T / W, T / H), dw = W * sc, dh = H * sc; x.drawImage(img, 0, 0, W, H, (T - dw) / 2, (T - dh) / 2, dw, dh); }
+    let size = T;
+    while (size > N) {
+      const ns = Math.max(N, size / 2), n = document.createElement('canvas'); n.width = n.height = ns;
+      const nx = n.getContext('2d'); nx.imageSmoothingEnabled = true; nx.imageSmoothingQuality = 'high';
+      nx.drawImage(c, 0, 0, ns, ns); c = n; size = ns;
+    }
+    return new Uint8ClampedArray(c.getContext('2d').getImageData(0, 0, N, N).data);
+  }
+
+  // src: RGBA 32×32 → {o: 15 ô, grid: Int16Array(1024) chỉ số ô 0..14 hoặc -1}
+  function taoBanVe(src, opts, xuatPhat = M.MAC_DINH) {
+    const { k: kMax, dither, alpha: keepAlpha, uuTien } = opts;
+    const rgb = new Float32Array(N * N * 3), opaque = new Uint8Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      const a = src[i * 4 + 3] / 255;
+      if (keepAlpha && a < 0.5) continue;
+      opaque[i] = 1;
+      for (let c = 0; c < 3; c++) rgb[i * 3 + c] = src[i * 4 + c] * a + 255 * (1 - a);
+    }
+    const idx = []; for (let i = 0; i < N * N; i++) if (opaque[i]) idx.push(i);
+    let grid = new Int16Array(N * N).fill(-1);
+    if (!idx.length) return { o: M.xepO([], xuatPhat).o, grid };
+
+    const labs = idx.map(i => M.rgb2lab(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]));
+    const uniq = new Set(idx.map(i => `${rgb[i * 3] | 0},${rgb[i * 3 + 1] | 0},${rgb[i * 3 + 2] | 0}`));
+    const k = Math.max(1, Math.min(kMax, uniq.size));
+
+    // k-means++ với seed cố định
+    const R = rng(42), cents = [labs[Math.floor(R() * labs.length)].slice()];
+    const dist = new Float64Array(labs.length).fill(Infinity);
+    while (cents.length < k) {
+      const last = cents[cents.length - 1]; let sum = 0;
+      for (let j = 0; j < labs.length; j++) { dist[j] = Math.min(dist[j], d2(labs[j], last)); sum += dist[j]; }
+      if (sum === 0) break;
+      let r = R() * sum, j = 0; for (; j < labs.length; j++) { r -= dist[j]; if (r <= 0) break; }
+      cents.push(labs[Math.min(j, labs.length - 1)].slice());
+    }
+    const assign = new Int16Array(labs.length).fill(-1);
+    const lloyd = (cs, iters) => {
+      for (let it = 0; it < iters; it++) {
+        let moved = false;
+        for (let j = 0; j < labs.length; j++) {
+          let b = 0, bd = Infinity; for (let c = 0; c < cs.length; c++) { const d = d2(labs[j], cs[c]); if (d < bd) { bd = d; b = c; } }
+          if (assign[j] !== b) { assign[j] = b; moved = true; }
+        }
+        const s = cs.map(() => [0, 0, 0, 0]);
+        for (let j = 0; j < labs.length; j++) { const a = s[assign[j]]; a[0] += labs[j][0]; a[1] += labs[j][1]; a[2] += labs[j][2]; a[3]++; }
+        cs.forEach((c, ci) => { const a = s[ci]; if (a[3]) { c[0] = a[0] / a[3]; c[1] = a[1] / a[3]; c[2] = a[2] / a[3]; } });
+        if (!moved) break;
+      }
+    };
+    const chon = cs => {
+      const n = cs.map(() => 0); for (let j = 0; j < labs.length; j++) if (assign[j] >= 0) n[assign[j]]++;
+      return M.chonMau(cs.map((lab, i) => ({ lab, n: n[i] })), { uuTien, xuatPhat });
+    };
+
+    let work = cents;
+    lloyd(work, 30);
+    let pal;
+    for (let round = 0; round < 3; round++) {
+      pal = chon(work); work = pal.map(p => p.lab.slice()); assign.fill(-1); lloyd(work, 3);
+    }
+    pal = chon(work);
+
+    // Gán điểm ảnh (tùy chọn Floyd–Steinberg 0.75)
+    const err = Float32Array.from(rgb), palLab = pal.map(p => p.lab);
+    const nearestPal = lab => { let b = 0, bd = Infinity; for (let c = 0; c < palLab.length; c++) { const d = d2(lab, palLab[c]); if (d < bd) { bd = d; b = c; } } return b; };
+    const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x; if (!opaque[i]) continue;
+      const r = clamp(err[i * 3]), g = clamp(err[i * 3 + 1]), b = clamp(err[i * 3 + 2]);
+      const pi = nearestPal(M.rgb2lab(r, g, b)); grid[i] = pi;
+      if (dither) {
+        const p = pal[pi].rgb, e = [(r - p[0]) * 0.75, (g - p[1]) * 0.75, (b - p[2]) * 0.75];
+        const spread = (dx, dy, w) => { const nx = x + dx, ny = y + dy; if (nx < 0 || nx >= N || ny >= N) return; const j = ny * N + nx; if (!opaque[j]) return; for (let c = 0; c < 3; c++) err[j * 3 + c] += e[c] * w; };
+        spread(1, 0, 7 / 16); spread(-1, 1, 3 / 16); spread(0, 1, 5 / 16); spread(1, 1, 1 / 16);
+      }
+    }
+
+    // Bỏ màu không dùng, xếp vào ô, đổi lưới sang số ô
+    const counts = pal.map(() => 0); grid.forEach(g => { if (g >= 0) counts[g]++; });
+    const used = pal.map((p, i) => i).filter(i => counts[i] > 0);
+    const { o, oCuaMau } = M.xepO(used.map(i => pal[i]), xuatPhat);
+    const remap = new Int16Array(pal.length).fill(-1); used.forEach((pi, n) => { remap[pi] = oCuaMau[n]; });
+    grid = grid.map(g => g < 0 ? -1 : remap[g]);
+    return { o, grid };
+  }
+
+  return { N, sampleImage, taoBanVe };
+})();
+if (typeof module !== 'undefined') module.exports = XuLyAnh;
