@@ -13,7 +13,7 @@ Thiết kế hiện tại: `docs/superpowers/specs/2026-11-28-man-hinh-to-giong-
 ## Hiện trạng
 HTML + CSS + JS thuần, **không build step, không npm**. Mở `index.html` bằng cách bấm đúp (`file://`) là chạy.
 Chỉ dùng `<script src>` thường (không `type="module"`, không `fetch`, vì cả hai bị chặn ở `file://`).
-Giao diện tiếng Việt. Font: Baloo 2 (tiêu đề), Be Vietnam Pro (nội dung). Có light/dark mode.
+Giao diện tiếng Việt. Font: Baloo 2 (tiêu đề, số), Be Vietnam Pro (nội dung). Chỉ chế độ sáng: nền kem, khay/panel hồng, khung vẽ nâu, nút teal/nâu (cảm giác giống acpatterns.com, nhưng không dùng hình vẽ của game).
 Bố cục màn hình tô giống game (hàng ô màu trên lưới, thanh trượt chia nấc) nhưng **không** dùng hình ảnh/icon/kiểu dáng của Nintendo.
 
 ### Cấu trúc file

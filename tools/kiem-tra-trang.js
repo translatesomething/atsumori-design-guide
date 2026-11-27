@@ -30,6 +30,10 @@ if (kt) {
   if (kt.soO !== 16) loi.push(`soO = ${kt.soO}, cần 16`);
   if (kt.scrollW > kt.clientW) loi.push(`cuộn ngang ở bề rộng ${rong}: scrollW ${kt.scrollW} > clientW ${kt.clientW}`);
   if (kt.soNac !== 60) loi.push(`soNac = ${kt.soNac}, cần 60 (ngăn thanh trượt của ô 1: 30 + 15 + 15 nấc)`);
+  const kenh = (kt.nen || '').match(/\d+/g);
+  const sang = kenh ? 0.299 * kenh[0] + 0.587 * kenh[1] + 0.114 * kenh[2] : 0;
+  if (sang < 200) loi.push(`nền trang phải sáng (độ sáng ${sang.toFixed(0)} < 200): ${kt.nen}`);
+  if (kt.hangTrenLuoi !== true) loi.push('hàng ô màu phải nằm trên lưới');
   if (tuongTac) {
     if (!kt.tuongTac) loi.push('không chạy được kịch bản tương tác' + (kt.loi ? ': ' + kt.loi : ''));
     else for (const [ten, ok] of Object.entries(kt.tuongTac)) if (ok !== true) loi.push(`kịch bản ${ten}: ${ok}`);
