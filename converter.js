@@ -1,11 +1,11 @@
-// Từ ảnh tới bản vẽ 32×32: lấy mẫu, k-means trong Lab, chọn màu ACNH, dithering, xếp vào 15 ô.
-const XuLyAnh = (() => {
-  const M = (typeof require === 'function') ? require('./mau.js') : Mau;
+// From an image to a 32×32 pattern: sampling, k-means in Lab, picking ACNH colours, dithering, assigning the 15 slots.
+const Converter = (() => {
+  const M = (typeof require === 'function') ? require('./color.js') : Color;
   const N = 32;
   const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  // Chỉ chạy trên trình duyệt (cần canvas).
+  // Browser only (needs canvas).
   function sampleImage(img, fit) {
     const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, T = 512;
     let c = document.createElement('canvas'); c.width = c.height = T;
@@ -21,9 +21,9 @@ const XuLyAnh = (() => {
     return new Uint8ClampedArray(c.getContext('2d').getImageData(0, 0, N, N).data);
   }
 
-  // src: RGBA 32×32 → {o: 15 ô, grid: Int16Array(1024) chỉ số ô 0..14 hoặc -1}
-  function taoBanVe(src, opts, xuatPhat = M.MAC_DINH) {
-    const { k: kMax, dither, alpha: keepAlpha, uuTien } = opts;
+  // src: RGBA 32×32 → {slots: 15 slots, grid: Int16Array(1024) of slot index 0..14 or -1, error: mean Lab error}
+  function makePattern(src, opts, base = M.DEFAULT) {
+    const { k: kMax, dither, alpha: keepAlpha, preferPreset } = opts;
     const rgb = new Float32Array(N * N * 3), opaque = new Uint8Array(N * N);
     for (let i = 0; i < N * N; i++) {
       const a = src[i * 4 + 3] / 255;
@@ -33,13 +33,13 @@ const XuLyAnh = (() => {
     }
     const idx = []; for (let i = 0; i < N * N; i++) if (opaque[i]) idx.push(i);
     let grid = new Int16Array(N * N).fill(-1);
-    if (!idx.length) return { o: M.xepO([], xuatPhat).o, grid, saiSo: 0 };
+    if (!idx.length) return { slots: M.assignSlots([], base).slots, grid, error: 0 };
 
     const labs = idx.map(i => M.rgb2lab(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]));
     const uniq = new Set(idx.map(i => `${rgb[i * 3] | 0},${rgb[i * 3 + 1] | 0},${rgb[i * 3 + 2] | 0}`));
     const k = Math.max(1, Math.min(kMax, uniq.size));
 
-    // k-means++ với seed cố định
+    // k-means++ with a fixed seed
     const R = rng(42), cents = [labs[Math.floor(R() * labs.length)].slice()];
     const dist = new Float64Array(labs.length).fill(Infinity);
     while (cents.length < k) {
@@ -63,20 +63,20 @@ const XuLyAnh = (() => {
         if (!moved) break;
       }
     };
-    const chon = cs => {
+    const pick = cs => {
       const n = cs.map(() => 0); for (let j = 0; j < labs.length; j++) if (assign[j] >= 0) n[assign[j]]++;
-      return M.chonMau(cs.map((lab, i) => ({ lab, n: n[i] })), { uuTien, xuatPhat });
+      return M.pickColors(cs.map((lab, i) => ({ lab, n: n[i] })), { preferPreset, base });
     };
 
     let work = cents;
     lloyd(work, 30);
     let pal;
     for (let round = 0; round < 3; round++) {
-      pal = chon(work); work = pal.map(p => p.lab.slice()); assign.fill(-1); lloyd(work, 3);
+      pal = pick(work); work = pal.map(p => p.lab.slice()); assign.fill(-1); lloyd(work, 3);
     }
-    pal = chon(work);
+    pal = pick(work);
 
-    // Gán điểm ảnh (tùy chọn Floyd–Steinberg 0.75)
+    // Assign pixels (optional Floyd–Steinberg dithering at 0.75)
     const err = Float32Array.from(rgb), palLab = pal.map(p => p.lab);
     const nearestPal = lab => { let b = 0, bd = Infinity; for (let c = 0; c < palLab.length; c++) { const d = d2(lab, palLab[c]); if (d < bd) { bd = d; b = c; } } return b; };
     const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -91,38 +91,38 @@ const XuLyAnh = (() => {
       }
     }
 
-    // Sai số màu: khoảng cách Lab trung bình giữa điểm ảnh gốc và màu được gán (làm tròn 0,01 để các bộ gần như nhau được coi là hòa).
-    let tong = 0; idx.forEach((i, j) => { tong += M.kc(labs[j], palLab[grid[i]]); });
-    const saiSo = Math.round(tong / idx.length * 100) / 100;
+    // Colour error: mean Lab distance between source pixels and their assigned colour (rounded to 0.01 so near-equal presets tie).
+    let total = 0; idx.forEach((i, j) => { total += M.labDist(labs[j], palLab[grid[i]]); });
+    const error = Math.round(total / idx.length * 100) / 100;
 
-    // Bỏ màu không dùng, xếp vào ô, đổi lưới sang số ô
+    // Drop unused colours, assign slots, renumber the grid by slot
     const counts = pal.map(() => 0); grid.forEach(g => { if (g >= 0) counts[g]++; });
     const used = pal.map((p, i) => i).filter(i => counts[i] > 0);
-    const { o, oCuaMau } = M.xepO(used.map(i => pal[i]), xuatPhat);
-    const remap = new Int16Array(pal.length).fill(-1); used.forEach((pi, n) => { remap[pi] = oCuaMau[n]; });
+    const { slots, slotOfColor } = M.assignSlots(used.map(i => pal[i]), base);
+    const remap = new Int16Array(pal.length).fill(-1); used.forEach((pi, n) => { remap[pi] = slotOfColor[n]; });
     grid = grid.map(g => g < 0 ? -1 : remap[g]);
-    return { o, grid, saiSo };
+    return { slots, grid, error };
   }
 
-  // Thử từng bộ màu có sẵn làm điểm xuất phát. Bộ tốt nhất: ít ô cần chỉnh nhất, rồi màu giống ảnh nhất (sai số nhỏ),
-  // rồi ít nấc phải kéo nhất, rồi số bộ nhỏ hơn.
-  function chonBo(src, opts) {
-    const ds = M.BO_MAU.map((xp, bo) => {
-      const banVe = taoBanVe(src, opts, xp);
-      let soCanChinh = 0, tongNac = 0;
-      banVe.o.forEach((o, i) => {
-        if (!o.chinh) return;
-        soCanChinh++;
-        tongNac += xp[i].pos ? M.soNac(o.pos, xp[i].pos) : 1000;
+  // Try each in-game preset as the starting palette. Best preset: fewest slots to edit, then closest colours
+  // (smallest error), then fewest slider steps, then the lower preset number.
+  function pickPreset(src, opts) {
+    const results = M.PRESETS.map((base, preset) => {
+      const pattern = makePattern(src, opts, base);
+      let editCount = 0, totalSteps = 0;
+      pattern.slots.forEach((slot, i) => {
+        if (!slot.custom) return;
+        editCount++;
+        totalSteps += base[i].pos ? M.stepDistance(slot.pos, base[i].pos) : M.NO_POSITION_COST;
       });
-      return { bo, soCanChinh, tongNac, saiSo: banVe.saiSo, banVe };
+      return { preset, editCount, totalSteps, error: pattern.error, pattern };
     });
-    let tot = 0;
-    const thuTu = (a, b) => a.soCanChinh - b.soCanChinh || a.saiSo - b.saiSo || a.tongNac - b.tongNac || a.bo - b.bo;
-    ds.forEach((d, i) => { if (thuTu(d, ds[tot]) < 0) tot = i; });
-    return { tot, ds };
+    const order = (a, b) => a.editCount - b.editCount || a.error - b.error || a.totalSteps - b.totalSteps || a.preset - b.preset;
+    let best = 0;
+    results.forEach((r, i) => { if (order(r, results[best]) < 0) best = i; });
+    return { best, results };
   }
 
-  return { N, sampleImage, taoBanVe, chonBo };
+  return { N, sampleImage, makePattern, pickPreset };
 })();
-if (typeof module !== 'undefined') module.exports = XuLyAnh;
+if (typeof module !== 'undefined') module.exports = Converter;

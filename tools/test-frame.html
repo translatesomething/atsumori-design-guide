@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- Used by tools/check-page.js: embeds index.html?demo in a frame of a given width
+     (headless Chrome won't shrink its window below ~500 px). Example: test-frame.html?width=360
+     Add &interact=1 to run the click-through scenarios (needs the page in demo mode, exposing window.__state). -->
+<html><head><meta charset="utf-8"><style>body{margin:0}iframe{border:0;height:900px}</style></head>
+<body>
+<iframe id="f"></iframe>
+<script>
+const q = new URLSearchParams(location.search), width = +(q.get('width') || 1280), f = document.getElementById('f');
+f.style.width = width + 'px';
+
+// Each scenario returns true when it passes. They run in order; later scenarios build on the state earlier ones leave.
+function runScenarios(d, w) {
+  const S = w.__state, out = {};
+  const step = (k, i) => d.querySelector(`#drawer .slider[data-key="${k}"] .step[data-index="${i}"]`);
+  const slotBtn = j => d.querySelector(`#palette-row .slot[data-slot="${j}"]`);
+  const run = (name, fn) => { try { out[name] = !!fn(); } catch (e) { out[name] = 'error: ' + e.message; } };
+  const choose = (id, v) => { const s = d.getElementById(id); s.value = String(v); s.dispatchEvent(new w.Event('change')); };
+  const Color = w.eval('Color');
+
+  // Starting preset (runs first, in auto mode), then switch to preset 1 for the remaining scenarios.
+  run('summary-names-preset', () => /^(Chọn bộ màu số |Dùng bảng màu mặc định)/.test(d.getElementById('summary').textContent));
+  run('preset-options-show-edit-counts', () => d.querySelector('#preset option[value="0"]').textContent.includes('chỉnh'));
+  run('manual-preset-choice', () => { choose('preset', 13); return S.presetUsed === 13; });
+  choose('preset', 0); slotBtn(0).click();
+  run('slot1-starts-unedited', () => S.selected === 0 && S.slots[0].custom === false && S.slots[0].pos.h === 0);
+  run('clicking-current-step-changes-nothing', () => { step('h', 0).click(); return S.slots[0].custom === false; });
+  run('moving-back-to-base-clears-edit', () => {
+    step('h', 5).click(); const a = S.slots[0].custom === true;
+    step('h', 0).click(); return a && S.slots[0].custom === false;
+  });
+  run('reset-slot-button', () => {
+    step('h', 5).click();
+    const btn = d.querySelector('#drawer [data-act="reset-slot"]'); if (!btn) return false;
+    btn.click(); return S.slots[0].custom === false && S.slots[0].pos.h === 0;
+  });
+  run('paint-mode-clears-filter', () => {
+    slotBtn(2).click(); const a = S.filter === 2;
+    d.querySelector('.seg button[data-mode="paint"]').click(); const b = S.filter === -1;
+    d.querySelector('.seg button[data-mode="mark"]').click(); return a && b;
+  });
+
+  // Palette row follows in-game progress
+  const j = [...d.querySelectorAll('#palette-row .slot[data-status="needs-edit"]')].map(b => +b.dataset.slot)[0];
+  const rgb = c => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+  run('needs-edit-slot-shows-base-colour', () =>
+    j >= 0 && slotBtn(j).style.background === rgb(Color.DEFAULT[j].rgb) && !!slotBtn(j).querySelector('.target'));
+  run('done-in-game-toggle', () => {
+    slotBtn(j).click();
+    d.querySelector('#drawer [data-act="done-in-game"]').click();
+    const a = S.slots[j].doneInGame === true && !slotBtn(j).querySelector('.target') && slotBtn(j).dataset.doneInGame === '1';
+    d.querySelector('#drawer [data-act="done-in-game"]').click();
+    return a && !S.slots[j].doneInGame;
+  });
+  run('changing-a-step-clears-done-in-game', () => {
+    d.querySelector('#drawer [data-act="done-in-game"]').click();
+    const h = S.slots[j].pos.h, other = h === 0 ? 1 : 0;
+    step('h', other).click();
+    return !S.slots[j].doneInGame;
+  });
+  run('summary-counts-remaining', () => /^Dùng bảng màu mặc định · Còn \d+\/\d+ ô cần chỉnh trong game/.test(d.getElementById('summary').textContent));
+  run('guide-explains-dot-and-button', () => {
+    const t = d.getElementById('guide').textContent;
+    return t.includes('chấm') && t.includes('Đã chỉnh trong game');
+  });
+  run('settings-change-keeps-done-in-game-marks', () => {
+    d.getElementById('demo').click(); // regenerate: no progress, no edits
+    slotBtn(j).click(); d.querySelector('#drawer [data-act="done-in-game"]').click();
+    const k = d.getElementById('k'); k.value = 10; k.dispatchEvent(new w.Event('change'));
+    const ok = d.getElementById('apply').classList.contains('show') && S.slots[j].doneInGame === true;
+    d.getElementById('apply').click(); // regenerate so the next scenario starts clean
+    return ok;
+  });
+  run('changing-preset-with-progress-asks', () => {
+    const i = S.grid.findIndex(g => g >= 0); S.done[i] = 1;
+    choose('preset', 5);
+    const ok = d.getElementById('apply').classList.contains('show') && S.presetUsed === 0;
+    choose('preset', 0); d.getElementById('apply').click(); // clean up: back to preset 1, regenerate
+    slotBtn(0).click();
+    return ok;
+  });
+  run('settings-change-keeps-manual-edits', () => {
+    slotBtn(0).click();
+    step('h', 3).click();
+    const cb = d.getElementById('dither'); cb.checked = true; cb.dispatchEvent(new w.Event('change'));
+    return d.getElementById('apply').classList.contains('show') && S.slots[0].custom === true && S.slots[0].pos.h === 3;
+  });
+  return out;
+}
+
+f.onload = () => {
+  const poll = () => {
+    let check = null;
+    try {
+      check = f.contentDocument.body.dataset.check;
+      if (check && q.get('interact')) { const o = JSON.parse(check); o.interactions = runScenarios(f.contentDocument, f.contentWindow); check = JSON.stringify(o); }
+    } catch (e) { check = JSON.stringify({ error: String(e) }); }
+    if (check) document.body.dataset.check = check; else setTimeout(poll, 100);
+  };
+  poll();
+};
+f.src = '../index.html?demo';
+</script>
+</body></html>

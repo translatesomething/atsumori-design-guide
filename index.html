@@ -11,24 +11,24 @@
 </head>
 <body>
 <div class="wrap">
-  <!-- Đầu trang: logo + khay hàng ô màu (giống hàng màu trong game) -->
-  <header class="dau">
-    <h1 class="logo"><span class="logo-cham" aria-hidden="true"></span>Tô theo ô</h1>
-    <div class="khay">
-      <div class="hang-mau" id="hang-mau" role="group" aria-label="Hàng ô màu, giống hàng màu trong game"></div>
+  <!-- Top: logo + tray with the palette row (same order as in the game) -->
+  <header class="top">
+    <h1 class="logo"><span class="logo-dot" aria-hidden="true"></span>Tô theo ô</h1>
+    <div class="tray">
+      <div class="palette-row" id="palette-row" role="group" aria-label="Hàng ô màu, giống hàng màu trong game"></div>
     </div>
   </header>
-  <p class="tom-tat" id="tom-tat" aria-live="polite"></p>
-  <div class="ngan" id="ngan" hidden></div>
+  <p class="summary" id="summary" aria-live="polite"></p>
+  <div class="drawer" id="drawer" hidden></div>
 
-  <div class="bo-cuc">
-    <!-- Cột trái: xem trước, ảnh, tùy chọn -->
-    <aside class="cot-trai" aria-label="Ảnh và tùy chọn">
-      <div class="the previews">
+  <div class="layout">
+    <!-- Left column: previews, image, options -->
+    <aside class="col-left" aria-label="Ảnh và tùy chọn">
+      <div class="card previews">
         <figure><canvas id="pvSrc" width="32" height="32"></canvas><figcaption>Ảnh gốc</figcaption></figure>
         <figure><canvas id="pvOut" width="32" height="32"></canvas><figcaption>Kết quả</figcaption></figure>
       </div>
-      <div class="the">
+      <div class="card">
         <label class="drop" id="drop">
           <input type="file" id="file" accept="image/*">
           <span class="ico" aria-hidden="true">+</span>
@@ -41,18 +41,18 @@
             <input type="range" id="k" min="2" max="15" value="15">
             <output id="kOut" for="k">15</output>
           </div>
-          <div class="row cot">
+          <div class="row stack">
             <label for="fit">Khung ảnh</label>
             <select id="fit">
               <option value="cover">Cắt cho vừa ô vuông</option>
               <option value="contain">Giữ toàn bộ ảnh</option>
             </select>
           </div>
-          <div class="row cot">
-            <label for="bo-mau">Bộ màu xuất phát</label>
-            <select id="bo-mau"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
+          <div class="row stack">
+            <label for="preset">Bộ màu xuất phát</label>
+            <select id="preset"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
           </div>
-          <label class="check"><input type="checkbox" id="uu-tien" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
+          <label class="check"><input type="checkbox" id="prefer-preset" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
           <label class="check"><input type="checkbox" id="dither"> Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></label>
           <label class="check"><input type="checkbox" id="alpha" checked> Giữ vùng trong suốt</label>
           <div class="row"><button class="apply" id="apply" type="button">Áp dụng và tạo lại bản vẽ</button><span class="hint" id="applyHint"></span></div>
@@ -60,8 +60,8 @@
       </div>
     </aside>
 
-    <!-- Giữa: khung vẽ -->
-    <section class="khung-ve" aria-label="Bản vẽ">
+    <!-- Centre: drawing frame -->
+    <section class="frame" aria-label="Bản vẽ">
       <div class="chart-wrap" id="chartWrap">
         <div class="empty" id="empty">
           <div><h2>Chưa có bản vẽ</h2><p>Chọn một ảnh, hoặc bấm “Thử với ảnh mẫu” để xem cách hoạt động.</p></div>
@@ -71,9 +71,9 @@
       <div class="status" id="status" aria-live="polite"></div>
     </section>
 
-    <!-- Cột phải: chế độ, tiến độ, hướng dẫn -->
-    <aside class="cot-phai">
-      <div class="panel-hong">
+    <!-- Right column: mode, progress, guide -->
+    <aside class="col-right">
+      <div class="panel">
         <div class="seg" role="group" aria-label="Chế độ">
           <button type="button" data-mode="view" aria-pressed="false">Xem</button>
           <button type="button" data-mode="mark" aria-pressed="true">Đánh dấu</button>
@@ -88,9 +88,9 @@
           <span id="progText">0/1024 ô</span>
         </div>
         <button class="ghost" id="resetDone" type="button">Xóa tiến độ</button>
-        <div class="huong-dan" id="huong-dan">
+        <div class="guide" id="guide">
           <h2>Cách tô trong game</h2>
-          <ol class="steps">
+          <ol class="guide-list">
             <li>Mở một design trống mới. Nếu dòng tóm tắt ghi "Chọn bộ màu số N", vào danh sách bộ màu và chọn hàng thứ N (không tính hàng trên cùng là bảng màu đang dùng).</li>
             <li>Ô có chấm màu nhỏ ở góc là ô cần chỉnh (chấm là màu cần đổi thành). Bấm ô đó, chỉnh trong game theo thanh trượt trên trang, rồi bấm "Đã chỉnh trong game".</li>
             <li>Đổ nền bằng màu chiếm nhiều ô nhất (xem dòng tóm tắt).</li>
@@ -102,18 +102,18 @@
     </aside>
   </div>
 
-  <!-- Nút chính ở góc dưới phải -->
-  <div class="nut-goc">
-    <label class="pill pill-nau" for="file"><span aria-hidden="true">＋</span> Tải ảnh lên</label>
+  <!-- Main buttons, bottom right -->
+  <div class="actions">
+    <label class="pill pill-brown" for="file"><span aria-hidden="true">＋</span> Tải ảnh lên</label>
     <button class="pill pill-teal" id="demo" type="button">Thử với ảnh mẫu</button>
   </div>
 
-  <footer class="nguon">Bảng màu thanh trượt: <a href="https://www.reddit.com/r/AnimalCrossing/comments/ga0znf/acnh_custom_design_color_palette/">u/LukasIpsum trên Reddit</a> · <a href="https://docs.google.com/spreadsheets/d/1l22Pwz_pg8wA1Bkan-tBUTNLrAtNmRoh3U7m2nVjgw4">bảng tính</a></footer>
+  <footer class="credits">Bảng màu thanh trượt: <a href="https://www.reddit.com/r/AnimalCrossing/comments/ga0znf/acnh_custom_design_color_palette/">u/LukasIpsum trên Reddit</a> · <a href="https://docs.google.com/spreadsheets/d/1l22Pwz_pg8wA1Bkan-tBUTNLrAtNmRoh3U7m2nVjgw4">bảng tính</a></footer>
 </div>
-<script src="bang-mau.js"></script>
-<script src="mau.js"></script>
-<script src="xu-ly-anh.js"></script>
-<script src="luu-tru.js"></script>
+<script src="palette-data.js"></script>
+<script src="color.js"></script>
+<script src="converter.js"></script>
+<script src="store.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

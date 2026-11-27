@@ -1,0 +1,44 @@
+// Opens index.html?demo in headless Chrome (through tools/test-frame.html), reads the DOM and checks the page works.
+// Run: node tools/check-page.js [--width 360] [--interact]
+'use strict';
+const { spawnSync } = require('child_process'), path = require('path'), url = require('url');
+
+const args = process.argv.slice(2), iWidth = args.indexOf('--width');
+const width = iWidth >= 0 ? +args[iWidth + 1] : 1280;
+const interact = args.includes('--interact');
+const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// Load through a frame of exactly `width` (headless Chrome won't shrink its window below ~500 px).
+const page = url.pathToFileURL(path.join(__dirname, 'test-frame.html')).href + '?width=' + width + (interact ? '&interact=1' : '');
+
+const r = spawnSync(chrome, [
+  '--headless=new', '--disable-gpu', '--no-first-run', '--virtual-time-budget=5000', '--allow-file-access-from-files',
+  '--enable-logging=stderr', '--v=0', `--window-size=${Math.max(width, 800) + 40},1000`, '--dump-dom', page,
+], { encoding: 'utf8', timeout: 60000 });
+
+const errors = [];
+if (r.error) errors.push('could not run Chrome: ' + r.error.message);
+const stderr = r.stderr || '', dom = r.stdout || '';
+for (const line of stderr.split(/\r?\n/)) if (/Uncaught|CONSOLE.*(Error|error)/.test(line)) errors.push('console: ' + line.trim());
+
+const m = dom.match(/data-check="([^"]*)"/);
+let c = null;
+if (!m) errors.push('no data-check in the DOM (did the demo finish?)');
+else {
+  try { c = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')); } catch (e) { errors.push('data-check is not JSON: ' + m[1]); }
+}
+if (c) {
+  if (c.slotCount !== 16) errors.push(`slotCount = ${c.slotCount}, expected 16`);
+  if (c.scrollW > c.clientW) errors.push(`horizontal scroll at width ${width}: scrollW ${c.scrollW} > clientW ${c.clientW}`);
+  if (c.stepCount !== 60) errors.push(`stepCount = ${c.stepCount}, expected 60 (slot 1 drawer: 30 + 15 + 15 steps)`);
+  const ch = (c.bg || '').match(/\d+/g);
+  const light = ch ? 0.299 * ch[0] + 0.587 * ch[1] + 0.114 * ch[2] : 0;
+  if (light < 200) errors.push(`page background must be light (luma ${light.toFixed(0)} < 200): ${c.bg}`);
+  if (c.rowAboveGrid !== true) errors.push('the palette row must sit above the grid');
+  if (interact) {
+    if (!c.interactions) errors.push('interaction scenarios did not run' + (c.error ? ': ' + c.error : ''));
+    else for (const [name, ok] of Object.entries(c.interactions)) if (ok !== true) errors.push(`scenario ${name}: ${ok}`);
+  }
+}
+
+if (errors.length) { console.error('FAIL\n- ' + errors.join('\n- ')); process.exit(1); }
+console.log(`OK (width ${width}) ${JSON.stringify(c)}`);
