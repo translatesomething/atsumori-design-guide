@@ -37,7 +37,7 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 
 ### Lệnh
 - `node --test tests/`: test logic
-- `node tools/check-page.js` và `node tools/check-page.js --width 360`: kiểm tra trang
+- `node tools/check-page.js` và `node tools/check-page.js --width 360`: kiểm tra trang (kể cả độ tương phản chữ ≥ 4.5:1, đoạn giới thiệu, hàng ô màu một dòng khi rộng ≥ 900 px)
 - `node tools/check-page.js --interact`: chạy các kịch bản bấm thử (định nghĩa trong `tools/test-frame.html`)
 - `node tools/build-palette.js`: sinh lại bảng màu
 
