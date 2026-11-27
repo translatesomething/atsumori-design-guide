@@ -33,7 +33,7 @@ const XuLyAnh = (() => {
     }
     const idx = []; for (let i = 0; i < N * N; i++) if (opaque[i]) idx.push(i);
     let grid = new Int16Array(N * N).fill(-1);
-    if (!idx.length) return { o: M.xepO([], xuatPhat).o, grid };
+    if (!idx.length) return { o: M.xepO([], xuatPhat).o, grid, saiSo: 0 };
 
     const labs = idx.map(i => M.rgb2lab(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]));
     const uniq = new Set(idx.map(i => `${rgb[i * 3] | 0},${rgb[i * 3 + 1] | 0},${rgb[i * 3 + 2] | 0}`));
@@ -91,16 +91,21 @@ const XuLyAnh = (() => {
       }
     }
 
+    // Sai số màu: khoảng cách Lab trung bình giữa điểm ảnh gốc và màu được gán (làm tròn 0,01 để các bộ gần như nhau được coi là hòa).
+    let tong = 0; idx.forEach((i, j) => { tong += M.kc(labs[j], palLab[grid[i]]); });
+    const saiSo = Math.round(tong / idx.length * 100) / 100;
+
     // Bỏ màu không dùng, xếp vào ô, đổi lưới sang số ô
     const counts = pal.map(() => 0); grid.forEach(g => { if (g >= 0) counts[g]++; });
     const used = pal.map((p, i) => i).filter(i => counts[i] > 0);
     const { o, oCuaMau } = M.xepO(used.map(i => pal[i]), xuatPhat);
     const remap = new Int16Array(pal.length).fill(-1); used.forEach((pi, n) => { remap[pi] = oCuaMau[n]; });
     grid = grid.map(g => g < 0 ? -1 : remap[g]);
-    return { o, grid };
+    return { o, grid, saiSo };
   }
 
-  // Thử từng bộ màu có sẵn làm điểm xuất phát. Bộ tốt nhất: ít ô cần chỉnh nhất, rồi ít nấc phải kéo nhất, rồi số bộ nhỏ hơn.
+  // Thử từng bộ màu có sẵn làm điểm xuất phát. Bộ tốt nhất: ít ô cần chỉnh nhất, rồi màu giống ảnh nhất (sai số nhỏ),
+  // rồi ít nấc phải kéo nhất, rồi số bộ nhỏ hơn.
   function chonBo(src, opts) {
     const ds = M.BO_MAU.map((xp, bo) => {
       const banVe = taoBanVe(src, opts, xp);
@@ -110,10 +115,11 @@ const XuLyAnh = (() => {
         soCanChinh++;
         tongNac += xp[i].pos ? M.soNac(o.pos, xp[i].pos) : 1000;
       });
-      return { bo, soCanChinh, tongNac, banVe };
+      return { bo, soCanChinh, tongNac, saiSo: banVe.saiSo, banVe };
     });
     let tot = 0;
-    ds.forEach((d, i) => { const t = ds[tot]; if (d.soCanChinh < t.soCanChinh || (d.soCanChinh === t.soCanChinh && d.tongNac < t.tongNac)) tot = i; });
+    const thuTu = (a, b) => a.soCanChinh - b.soCanChinh || a.saiSo - b.saiSo || a.tongNac - b.tongNac || a.bo - b.bo;
+    ds.forEach((d, i) => { if (thuTu(d, ds[tot]) < 0) tot = i; });
     return { tot, ds };
   }
 
