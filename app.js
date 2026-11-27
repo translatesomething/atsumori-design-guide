@@ -224,7 +224,62 @@ function renderSummary() {
     ? `Cần chỉnh <b>${can}/15</b> ô · Màu nhiều ô nhất: <b>số ${t.indexOf(max) + 1}</b>, đổ màu này trước`
     : `Cần chỉnh <b>${can}/15</b> ô`;
 }
-function renderPalette() { renderRow(); renderSummary(); }
+/* ---------- Ngăn thanh trượt (giống cách thanh trượt trong game hoạt động) ---------- */
+// Thanh Hue trong game là cầu vồng cố định (màu lấy từ ảnh chụp game).
+const HUE_BAR = 'FE0001 FE3000 FE6501 FF9A02 FECE01 FFFF01 CDFF01 9AFF02 65FE02 30FF01 02FF01 01FE32 01FE67 02FE9C 00FFCD 01FFFF 00CCFE 009AFE 0166FD 0030FD 0200FE 2F00FE 6702FF 9900FE CD00FD FE00FE FE01CB FF009A FE0067 FE0030'.split(' ').map(h => '#' + h);
+const THANH = [['h', 'Hue', 30], ['v', 'Vividness', 15], ['b', 'Brightness', 15]];
+function mauNac(k, i, p) {
+  if (k === 'h') return HUE_BAR[i];
+  return css(k === 'v' ? Mau.rgbAt(p.h, i, p.b) : Mau.rgbAt(p.h, p.v, i));
+}
+function chinhNac(oi, k, val) {
+  const p = { ...S.o[oi].pos }; p[k] = val;
+  S.o[oi] = { chinh: true, pos: p };
+  renderPalette(); reqDraw(); drawPreviewOut(); save();
+}
+function renderDrawer() {
+  const el = $('#ngan');
+  const i = S.chon;
+  if (!S.grid || i < 0 || i > 14) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const o = S.o[i], t = demO(), tt = Mau.trangThaiO(o, t[i]);
+  let d = 0; for (let j = 0; j < N * N; j++) if (S.grid[j] === i && S.done[j]) d++;
+  const xong = t[i] > 0 && d === t[i];
+  let html = '';
+  if (S.nganMo) {
+    if (o.pos) {
+      html += THANH.map(([k, ten, n]) => {
+        const v = o.pos[k];
+        const nacs = Array.from({ length: n }, (_, j) =>
+          `<button type="button" class="nac${j === v ? ' on' : ''}" data-i="${j}" style="background:${mauNac(k, j, o.pos)}" aria-label="${ten} ${j + 1}" aria-pressed="${j === v}"></button>`).join('');
+        return `<div class="thanh" data-k="${k}"><span class="ten">${ten}</span>
+          <div class="ray"><span class="kim" style="left:${(v + 0.5) / n * 100}%" aria-hidden="true"></span><div class="nacs">${nacs}</div></div>
+          <span class="so">${v + 1}<small>/${n}</small></span></div>`;
+      }).join('');
+    }
+    if (!o.chinh) {
+      html += `<p class="ghi-chu">Để nguyên màu mặc định, không cần chỉnh${o.pos ? '' : ' (màu đen này không có trên thanh trượt).'}</p>`;
+      if (!o.pos) html += `<button type="button" class="linkbtn" data-act="chinh-den">Chỉnh màu ô này</button>`;
+    }
+  }
+  html += `<div class="thong-tin"><span>Ô ${i + 1} · ${NHAN[tt][0]} · ${t[i]} ô, đã tô ${d}</span>
+    <span class="acts">${t[i] ? `<button type="button" data-act="xong">${xong ? 'Bỏ đánh dấu' : 'Xong cả màu'}</button>` : ''}
+    <button type="button" data-act="gon">${S.nganMo ? 'Thu gọn' : 'Mở thanh trượt'}</button></span></div>`;
+  el.innerHTML = html;
+  el.querySelectorAll('.thanh').forEach(th => th.querySelectorAll('.nac').forEach(b => {
+    b.onclick = () => chinhNac(i, th.dataset.k, +b.dataset.i);
+  }));
+  const act = a => el.querySelector(`[data-act="${a}"]`);
+  if (act('xong')) act('xong').onclick = () => {
+    const val = xong ? 0 : 1;
+    for (let j = 0; j < N * N; j++) if (S.grid[j] === i) S.done[j] = val;
+    save(); renderPalette(); updateProgress(); reqDraw();
+  };
+  act('gon').onclick = () => { S.nganMo = !S.nganMo; save(); renderDrawer(); };
+  if (act('chinh-den')) act('chinh-den').onclick = () => { S.o[i] = { chinh: true, pos: { h: 0, v: 0, b: 0 } }; renderPalette(); reqDraw(); drawPreviewOut(); save(); };
+}
+
+function renderPalette() { renderRow(); renderSummary(); renderDrawer(); }
 
 function updateProgress() {
   if (!S.grid) { $('#bar').style.width = '0'; $('#progText').textContent = '0/1024 ô'; return; }
@@ -294,8 +349,10 @@ renderAll();
 
 if (DEMO) {
   demoImage();
+  S.chon = 0; renderPalette();
   document.body.dataset.kiemTra = JSON.stringify({
     soO: document.querySelectorAll('#hang-mau .o-mau').length,
+    soNac: document.querySelectorAll('#ngan .nac').length,
     scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
   });
 }
