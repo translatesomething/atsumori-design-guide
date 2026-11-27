@@ -13,7 +13,7 @@ Người dùng trước mắt: chủ dự án và người quen; sau đó đưa 
 Thiết kế: các file trong `docs/superpowers/specs/` (bắt đầu từ `2026-11-28-man-hinh-to-giong-game-design.md`).
 Tài liệu cũ dùng tên tiếng Việt cũ của code; bảng đổi tên ở `2026-11-28-ten-tieng-anh-design.md`.
 
-**Quy ước đặt tên:** tên file, hàm, biến, class CSS, chú thích code và tên test bằng **tiếng Anh**.
+**Quy ước đặt tên:** tên file, hàm, biến, class CSS, chú thích code, tên test và README bằng **tiếng Anh**. Giấy phép: MIT (`LICENSE`).
 Chữ trên giao diện, CLAUDE.md và tài liệu bằng tiếng Việt.
 
 ## Hiện trạng
