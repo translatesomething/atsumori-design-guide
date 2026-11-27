@@ -3,41 +3,79 @@
 ## Mục tiêu
 Web app: người dùng upload một ảnh bất kỳ, app tạo bản vẽ 32×32 với tối đa 15 màu
 mà game thật sự chỉnh được, để người dùng **nhìn và tô tay lại trong game** (chế độ "follow along").
+Người dùng nhìn số trên từng ô của trang rồi chọn đúng ô màu mang số đó trong game.
 KHÔNG xuất QR code — đây là điểm khác biệt so với các tool có sẵn (acpatterns.com, GameWith QR maker...),
 vì các tool đó đòi NSO/NookLink hoặc Switch đã hack.
+Người dùng trước mắt: chủ dự án và người quen; sau đó đưa cho nhiều người thử. Sẽ đưa lên GitHub Pages.
+
+Thiết kế hiện tại: `docs/superpowers/specs/2026-11-28-man-hinh-to-giong-game-design.md`.
 
 ## Hiện trạng
-Prototype một file: `acnh-to-theo-o.html` (HTML + CSS + JS thuần, không build step).
+HTML + CSS + JS thuần, **không build step, không npm**. Mở `index.html` bằng cách bấm đúp (`file://`) là chạy.
+Chỉ dùng `<script src>` thường (không `type="module"`, không `fetch`, vì cả hai bị chặn ở `file://`).
 Giao diện tiếng Việt. Font: Baloo 2 (tiêu đề), Be Vietnam Pro (nội dung). Có light/dark mode.
+Bố cục màn hình tô giống game (hàng ô màu trên lưới, thanh trượt chia nấc) nhưng **không** dùng hình ảnh/icon/kiểu dáng của Nintendo.
+
+### Cấu trúc file
+| File | Việc |
+|---|---|
+| `index.html`, `style.css` | trang |
+| `app.js` | giao diện, trạng thái, vẽ lưới |
+| `mau.js` (`Mau`) | bảng màu thật, Lab, chọn màu (`chonMau`), xếp màu vào 15 ô (`xepO`) |
+| `xu-ly-anh.js` (`XuLyAnh`) | lấy mẫu ảnh, k-means, dithering, `taoBanVe` |
+| `luu-tru.js` (`LuuTru`) | đọc/ghi localStorage, chuyển dữ liệu từ v1 |
+| `bang-mau.js` | **sinh tự động** từ `data/acnh-mau-thanh-truot.csv`, đừng sửa tay |
+| `tools/tao-bang-mau.js` | sinh lại `bang-mau.js` và tự kiểm tra |
+| `tools/kiem-tra-trang.js` | mở `index.html?demo` bằng Chrome headless, kiểm tra lỗi console, 16 ô màu, 60 nấc, không cuộn ngang |
+| `acnh-to-theo-o.html` | chỉ còn chuyển hướng sang `index.html` |
+
+Các file logic dùng được cả trên trình duyệt (biến toàn cục) và Node (`module.exports`).
+
+### Lệnh
+- `node --test tests/`: test logic
+- `node tools/kiem-tra-trang.js` và `node tools/kiem-tra-trang.js --rong 360`: kiểm tra trang
+- `node tools/tao-bang-mau.js`: sinh lại bảng màu
 
 ### Pipeline xử lý ảnh
 1. Thu ảnh về 32×32: crop "cover" hoặc "contain", hạ dần 512 → 256 → ... → 32 với smoothing high.
 2. Pixel có alpha < 0.5 → trong suốt (tùy chọn). Còn lại composite lên nền trắng.
 3. K-means (k-means++ với seed cố định) trong không gian màu Lab, k = 2..15.
-4. "Snap" mỗi centroid về màu ACNH gần nhất, lặp tinh chỉnh 3 vòng, loại màu trùng.
+4. Chọn màu ACNH cho mỗi centroid (`Mau.chonMau`), lặp tinh chỉnh 3 vòng, loại màu trùng.
+   Nếu bật "Ưu tiên màu mặc định": centroid cách màu mặc định ≤ 8 (khoảng cách Lab) thì dùng luôn màu mặc định đó (mỗi màu mặc định tối đa một lần).
 5. Gán lại pixel, tùy chọn dithering Floyd–Steinberg (cường độ 0.75).
-6. Bỏ màu không dùng, sắp xếp theo số ô giảm dần → màu số 1 là màu nền nên đổ trước.
+6. Bỏ màu không dùng, xếp vào 15 ô (`Mau.xepO`). Số trên lưới = số ô.
 
 ### Mô hình màu ACNH (QUAN TRỌNG)
-- Hue: 30 nấc, Vividness: 15 nấc, Brightness: 15 nấc. UI hiển thị 1-based, đếm từ trái thanh trượt.
-- Đổi sang RGB hiện là **ước lượng tuyến tính**: `hsv(h*12°, v/14, b/14)`.
-- Chưa kiểm chứng với game. Việc cần làm: chụp màn hình các màu mẫu trong game,
-  dựng bảng tra (lookup table) thay cho công thức này. Độ chính xác chọn màu phụ thuộc vào bước này.
-- Giả định: thanh Hue bắt đầu từ màu đỏ — cũng cần kiểm chứng.
+- Hue: 30 nấc, Vividness: 15 nấc, Brightness: 15 nấc. Code đánh số từ 0; UI hiển thị từ 1, đếm từ trái thanh trượt.
+- Màu lấy từ **bảng đo thật** 6.750 vị trí, nguồn u/LukasIpsum (Reddit), xem `data/README.md`.
+  Đã đối chiếu 30 màu với ảnh chụp game: khớp ±2.
+- Hue 1 là đỏ. Kênh màu tối đa 230 (không có trắng `#FFFFFF`; xám sáng nhất `#E6E6E6`).
+  Nhiều vị trí trùng màu (5.837 màu khác nhau); khi hiện, chọn vị trí gần vị trí mặc định của ô nhất.
+- Bảng màu mặc định khi mở design trống mới (15 ô) nằm trong `bang-mau.js` (`ACNH_MAC_DINH`).
+  Ô 15 là đen tuyệt đối `#000000`, **không có trên thanh trượt**: chỉ dùng được khi để nguyên ô đó.
+  Vị trí thanh trượt của ô 1–7, 11, 12 lấy từ ảnh chụp, cần chủ dự án xác nhận trong game.
+
+### Xếp ô
+- Màu mặc định (hoặc trùng màu mặc định) → đúng ô của nó, không cần chỉnh.
+- Màu còn lại → ô trống sao cho tổng số nấc phải kéo nhỏ nhất (Hungarian); ô 15 chỉ dùng khi hết ô khác.
+- Mỗi ô: `{chinh, pos}`. Trạng thái: "Cần chỉnh" / "Dùng ngay" / "Không dùng, để nguyên".
+- "Bảng màu xuất phát" là tham số (`xuatPhat`, mặc định `Mau.MAC_DINH`) để sau thêm 14 bộ màu có sẵn.
 
 ### Tính năng UI
-- Lưới canvas có tọa độ hàng/cột, số màu trong ô, vạch đậm mỗi 4 ô, vạch giữa mỗi 16 ô.
-- Chế độ: Xem / Đánh dấu đã tô (kéo để đánh dấu nhiều ô) / Sửa ô (tô lại bằng màu đã chọn, kể cả trong suốt).
-- Bấm một màu → chỉ hiện ô của màu đó; khi đang lọc màu, đánh dấu chỉ áp dụng cho màu đó.
-- Bảng màu: số nấc Hue/Vividness/Brightness, số ô, tiến độ; chỉnh màu tay; "Xong cả màu".
-- Preview ảnh gốc 32×32 và kết quả.
-- Lưu trạng thái trong localStorage (key `acnh-to-theo-o-v1`). Đổi tùy chọn khi đã có tiến độ → hiện nút xác nhận thay vì tạo lại ngay.
+- Hàng 15 ô màu + ô trong suốt ở trên lưới; dòng tóm tắt "Cần chỉnh n/15 ô · Màu nhiều ô nhất: số s".
+- Bấm ô màu → lọc lưới theo ô đó, mở ngăn thanh trượt (3 thanh chia nấc, kim chỉ, số). Bấm một nấc để tự chỉnh màu.
+- Lưới canvas có tọa độ hàng/cột, số ô màu trong ô, vạch đậm mỗi 4 ô, vạch giữa mỗi 16 ô.
+- Chế độ: Xem / Đánh dấu đã tô (kéo để đánh dấu nhiều ô) / Sửa ô (tô lại bằng ô màu đã chọn, kể cả trong suốt).
+- Preview ảnh gốc 32×32 và kết quả. Dòng ghi nguồn bảng màu ở cuối trang.
+- localStorage key `acnh-to-theo-o-v2`; tự chuyển từ `acnh-to-theo-o-v1` (giữ thứ tự màu cũ: màu i ở ô i), không xóa key v1.
+  Đổi tùy chọn khi đã có tiến độ → hiện nút xác nhận thay vì tạo lại ngay.
+- `index.html?demo`: chạy ảnh mẫu, không đụng localStorage (dùng cho kiểm tra headless).
 
 ## Việc tiếp theo (theo thứ tự ưu tiên đề xuất)
-1. Dựng bảng tra màu thật từ ảnh chụp game, thay hàm `acnhRGB`.
+1. 14 bộ màu có sẵn của game: thử từng bộ làm bảng màu xuất phát, chọn bộ phải chỉnh ít ô nhất (cần ảnh chụp đủ 14 hàng).
 2. Design nhiều ô ghép (2×2, 3×3...) cho tranh lớn.
 3. Mẫu Pro Design cho quần áo (nhiều ô: trước, sau, tay trái, tay phải...). Cần xác định chính xác vùng của từng ô.
-4. Chế độ hướng dẫn từng bước ("đang tô màu 3, còn 42 ô").
+4. Chế độ hướng dẫn từng bước ("đang tô màu 3, còn 42 ô"); gợi ý "bấm ← 2 nấc" từ vị trí mặc định.
 5. Preview 3D bằng three.js:
    - Bắt đầu với gối (dễ nhất), sau đó thảm, cờ, ô...
    - Áo: cân nhắc preview 2D flat lay (trước/sau) trước, 3D sau.
