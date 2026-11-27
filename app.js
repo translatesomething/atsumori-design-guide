@@ -393,6 +393,8 @@ if (DEMO) {
   document.body.dataset.kiemTra = JSON.stringify({
     soO: document.querySelectorAll('#hang-mau .o-mau').length,
     soNac: document.querySelectorAll('#ngan .nac').length,
+    nen: getComputedStyle(document.body).backgroundColor,
+    hangTrenLuoi: document.getElementById('hang-mau').getBoundingClientRect().bottom <= document.getElementById('chart').getBoundingClientRect().top,
     scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
   });
 }

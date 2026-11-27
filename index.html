@@ -11,98 +11,103 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Tô theo ô<span class="px" aria-hidden="true"><i style="background:#F2B630"></i><i style="background:#2C7D6D"></i><i style="background:#E8836B"></i><i style="background:#7FB8E0"></i><i style="background:#F2B630"></i><i style="background:#9BCB6C"></i><i style="background:#E8836B"></i><i style="background:#9BCB6C"></i><i style="background:#2C7D6D"></i></span></h1>
-      <p class="lede">Đưa một ảnh vào, nhận bản vẽ 32×32 dùng tối đa 15 màu chỉnh được trong Animal Crossing: New Horizons. Mở game và tô lại từng ô theo bản vẽ.</p>
+  <!-- Đầu trang: logo + khay hàng ô màu (giống hàng màu trong game) -->
+  <header class="dau">
+    <h1 class="logo"><span class="logo-cham" aria-hidden="true"></span>Tô theo ô</h1>
+    <div class="khay">
+      <div class="hang-mau" id="hang-mau" role="group" aria-label="Hàng ô màu, giống hàng màu trong game"></div>
     </div>
   </header>
+  <p class="tom-tat" id="tom-tat" aria-live="polite"></p>
+  <div class="ngan" id="ngan" hidden></div>
 
-  <section class="setup" aria-label="Ảnh và tùy chọn">
-    <div>
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="image/*">
-        <span class="ico" aria-hidden="true">+</span>
-        <span><strong>Chọn ảnh, kéo thả hoặc dán vào đây</strong>
-        <span class="sub">Ảnh đơn giản, ít chi tiết sẽ cho bản vẽ dễ tô nhất.</span></span>
-      </label>
-      <div style="margin-top:8px"><button class="linkbtn" id="demo" type="button">Thử với ảnh mẫu</button></div>
-    </div>
-
-    <div class="settings">
-      <div class="row">
-        <label for="k">Số màu</label>
-        <input type="range" id="k" min="2" max="15" value="15">
-        <output id="kOut" for="k">15</output>
+  <div class="bo-cuc">
+    <!-- Cột trái: xem trước, ảnh, tùy chọn -->
+    <aside class="cot-trai" aria-label="Ảnh và tùy chọn">
+      <div class="the previews">
+        <figure><canvas id="pvSrc" width="32" height="32"></canvas><figcaption>Ảnh gốc</figcaption></figure>
+        <figure><canvas id="pvOut" width="32" height="32"></canvas><figcaption>Kết quả</figcaption></figure>
       </div>
-      <div class="row">
-        <label for="fit">Khung ảnh</label>
-        <select id="fit">
-          <option value="cover">Cắt cho vừa ô vuông</option>
-          <option value="contain">Giữ toàn bộ ảnh</option>
-        </select>
+      <div class="the">
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*">
+          <span class="ico" aria-hidden="true">+</span>
+          <span><strong>Chọn ảnh, kéo thả hoặc dán vào đây</strong>
+          <span class="sub">Ảnh đơn giản, ít chi tiết sẽ dễ tô nhất.</span></span>
+        </label>
+        <div class="settings">
+          <div class="row">
+            <label for="k">Số màu</label>
+            <input type="range" id="k" min="2" max="15" value="15">
+            <output id="kOut" for="k">15</output>
+          </div>
+          <div class="row cot">
+            <label for="fit">Khung ảnh</label>
+            <select id="fit">
+              <option value="cover">Cắt cho vừa ô vuông</option>
+              <option value="contain">Giữ toàn bộ ảnh</option>
+            </select>
+          </div>
+          <div class="row cot">
+            <label for="bo-mau">Bộ màu xuất phát</label>
+            <select id="bo-mau"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
+          </div>
+          <label class="check"><input type="checkbox" id="uu-tien" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
+          <label class="check"><input type="checkbox" id="dither"> Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></label>
+          <label class="check"><input type="checkbox" id="alpha" checked> Giữ vùng trong suốt</label>
+          <div class="row"><button class="apply" id="apply" type="button">Áp dụng và tạo lại bản vẽ</button><span class="hint" id="applyHint"></span></div>
+        </div>
       </div>
-      <div class="row">
-        <label for="bo-mau">Bộ màu xuất phát</label>
-        <select id="bo-mau"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
+    </aside>
+
+    <!-- Giữa: khung vẽ -->
+    <section class="khung-ve" aria-label="Bản vẽ">
+      <div class="chart-wrap" id="chartWrap">
+        <div class="empty" id="empty">
+          <div><h2>Chưa có bản vẽ</h2><p>Chọn một ảnh, hoặc bấm “Thử với ảnh mẫu” để xem cách hoạt động.</p></div>
+        </div>
+        <canvas id="chart" hidden></canvas>
       </div>
-      <label class="check"><input type="checkbox" id="uu-tien" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
-      <label class="check"><input type="checkbox" id="dither"> Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></label>
-      <label class="check"><input type="checkbox" id="alpha" checked> Giữ vùng trong suốt</label>
-      <div class="row"><button class="apply" id="apply" type="button">Áp dụng và tạo lại bản vẽ</button><span class="hint" id="applyHint"></span></div>
-    </div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </section>
 
-    <div class="previews">
-      <figure><canvas id="pvSrc" width="32" height="32"></canvas><figcaption>Ảnh gốc 32×32</figcaption></figure>
-      <figure><canvas id="pvOut" width="32" height="32"></canvas><figcaption>Kết quả</figcaption></figure>
-    </div>
-  </section>
-
-  <div class="main">
-    <section class="board" aria-label="Bản vẽ">
-      <div class="toolbar">
+    <!-- Cột phải: chế độ, tiến độ, hướng dẫn -->
+    <aside class="cot-phai">
+      <div class="panel-hong">
         <div class="seg" role="group" aria-label="Chế độ">
           <button type="button" data-mode="view" aria-pressed="false">Xem</button>
-          <button type="button" data-mode="mark" aria-pressed="true">Đánh dấu đã tô</button>
+          <button type="button" data-mode="mark" aria-pressed="true">Đánh dấu</button>
           <button type="button" data-mode="paint" aria-pressed="false">Sửa ô</button>
         </div>
         <div class="toggles">
           <label class="check"><input type="checkbox" id="nums" checked> Hiện số màu</label>
           <label class="check"><input type="checkbox" id="guides" checked> Vạch chia 4 ô</label>
         </div>
-      </div>
-      <div class="hang-mau" id="hang-mau" role="group" aria-label="Hàng ô màu, giống hàng màu trong game"></div>
-      <p class="tom-tat" id="tom-tat" aria-live="polite"></p>
-      <div class="ngan" id="ngan" hidden></div>
-      <div class="chart-wrap" id="chartWrap">
-        <div class="empty" id="empty">
-          <div><h2>Chưa có bản vẽ</h2><p>Chọn một ảnh ở trên để tạo bản vẽ, hoặc bấm “Thử với ảnh mẫu” để xem cách hoạt động.</p></div>
-        </div>
-        <canvas id="chart" hidden></canvas>
-      </div>
-      <div class="under">
-        <div class="status" id="status" aria-live="polite"></div>
         <div class="progress-box">
           <div class="progress" aria-hidden="true"><i id="bar"></i></div>
           <span id="progText">0/1024 ô</span>
-          <button class="ghost" id="resetDone" type="button">Xóa tiến độ</button>
         </div>
-      </div>
-    </section>
-
-    <aside>
-      <div class="panel" id="huong-dan">
-        <h2>Cách tô trong game</h2>
-        <ol class="steps">
-          <li>Mở một design trống mới. Nếu dòng tóm tắt ghi "Chọn bộ màu số N", vào danh sách bộ màu và chọn hàng thứ N (không tính hàng trên cùng là bảng màu đang dùng).</li>
-          <li>Ô có chấm màu nhỏ ở góc là ô cần chỉnh (chấm là màu cần đổi thành). Bấm ô đó, chỉnh trong game theo thanh trượt trên trang, rồi bấm "Đã chỉnh trong game".</li>
-          <li>Đổ nền bằng màu chiếm nhiều ô nhất (xem dòng tóm tắt).</li>
-          <li>Tô theo số trên lưới và đánh dấu trên trang khi xong.</li>
-        </ol>
-        <p class="hint" style="margin:10px 0 0">Tiến độ được lưu trên trình duyệt này.</p>
+        <button class="ghost" id="resetDone" type="button">Xóa tiến độ</button>
+        <div class="huong-dan" id="huong-dan">
+          <h2>Cách tô trong game</h2>
+          <ol class="steps">
+            <li>Mở một design trống mới. Nếu dòng tóm tắt ghi "Chọn bộ màu số N", vào danh sách bộ màu và chọn hàng thứ N (không tính hàng trên cùng là bảng màu đang dùng).</li>
+            <li>Ô có chấm màu nhỏ ở góc là ô cần chỉnh (chấm là màu cần đổi thành). Bấm ô đó, chỉnh trong game theo thanh trượt trên trang, rồi bấm "Đã chỉnh trong game".</li>
+            <li>Đổ nền bằng màu chiếm nhiều ô nhất (xem dòng tóm tắt).</li>
+            <li>Tô theo số trên lưới và đánh dấu trên trang khi xong.</li>
+          </ol>
+          <p class="hint">Tiến độ được lưu trên trình duyệt này.</p>
+        </div>
       </div>
     </aside>
   </div>
+
+  <!-- Nút chính ở góc dưới phải -->
+  <div class="nut-goc">
+    <label class="pill pill-nau" for="file"><span aria-hidden="true">＋</span> Tải ảnh lên</label>
+    <button class="pill pill-teal" id="demo" type="button">Thử với ảnh mẫu</button>
+  </div>
+
   <footer class="nguon">Bảng màu thanh trượt: <a href="https://www.reddit.com/r/AnimalCrossing/comments/ga0znf/acnh_custom_design_color_palette/">u/LukasIpsum trên Reddit</a> · <a href="https://docs.google.com/spreadsheets/d/1l22Pwz_pg8wA1Bkan-tBUTNLrAtNmRoh3U7m2nVjgw4">bảng tính</a></footer>
 </div>
 <script src="bang-mau.js"></script>
