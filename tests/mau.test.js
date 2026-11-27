@@ -113,3 +113,22 @@ test('oMacDinh: trả về bản sao màu mặc định, ô 15 có pos null', ()
   o.pos.h = 9; assert.strictEqual(Mau.MAC_DINH[0].pos.h, 0);
   assert.deepStrictEqual(Mau.oMacDinh(14), { chinh: false, pos: null });
 });
+
+// ---- Hàng ô màu theo tiến trình chỉnh trong game ----
+test('mauHienThiO: cần chỉnh chưa đánh dấu → nền mặc định + chấm màu đích', () => {
+  assert.deepStrictEqual(Mau.mauHienThiO({ chinh: true, pos: { h: 0, v: 14, b: 14 } }, 0, 5), { nen: [230, 40, 40], dich: [230, 6, 6] });
+});
+test('mauHienThiO: đã chỉnh trong game → nền màu đích, không chấm', () => {
+  assert.deepStrictEqual(Mau.mauHienThiO({ chinh: true, pos: { h: 0, v: 14, b: 14 }, daChinhGame: true }, 0, 5), { nen: [230, 6, 6], dich: null });
+});
+test('mauHienThiO: ô không dùng dù đã sửa vẫn hiện màu mặc định', () => {
+  assert.deepStrictEqual(Mau.mauHienThiO({ chinh: true, pos: { h: 0, v: 14, b: 14 } }, 0, 0), { nen: [230, 40, 40], dich: null });
+});
+test('mauHienThiO: ô 15 đen cần chỉnh', () => {
+  assert.deepStrictEqual(Mau.mauHienThiO({ chinh: true, pos: { h: 0, v: 0, b: 0 } }, 14, 3), { nen: [0, 0, 0], dich: [13, 13, 13] });
+});
+test('datNac: đổi nấc thì bỏ đánh dấu đã chỉnh trong game', () => {
+  const o = Mau.datNac({ chinh: true, pos: { h: 0, v: 14, b: 14 }, daChinhGame: true }, 0, 'h', 3);
+  assert.strictEqual(o.daChinhGame, undefined);
+  assert.deepStrictEqual(o, { chinh: true, pos: { h: 3, v: 14, b: 14 } });
+});
