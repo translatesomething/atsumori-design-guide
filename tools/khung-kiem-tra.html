@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Dùng bởi tools/kiem-tra-trang.js: nhúng index.html?demo vào khung có bề rộng cho trước
+     (Chrome headless không thu cửa sổ nhỏ hơn ~500 px). Ví dụ: khung-kiem-tra.html?rong=360 -->
+<html><head><meta charset="utf-8"><style>body{margin:0}iframe{border:0;height:900px}</style></head>
+<body>
+<iframe id="f"></iframe>
+<script>
+const rong = +(new URLSearchParams(location.search).get('rong') || 1280), f = document.getElementById('f');
+f.style.width = rong + 'px';
+f.onload = () => {
+  const lay = () => {
+    let kt = null;
+    try { kt = f.contentDocument.body.dataset.kiemTra; } catch (e) { kt = JSON.stringify({ loi: String(e) }); }
+    if (kt) document.body.dataset.kiemTra = kt; else setTimeout(lay, 100);
+  };
+  lay();
+};
+f.src = '../index.html?demo';
+</script>
+</body></html>
