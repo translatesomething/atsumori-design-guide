@@ -132,3 +132,10 @@ test('datNac: đổi nấc thì bỏ đánh dấu đã chỉnh trong game', () =
   assert.strictEqual(o.daChinhGame, undefined);
   assert.deepStrictEqual(o, { chinh: true, pos: { h: 3, v: 14, b: 14 } });
 });
+
+// ---- 14 bộ màu ----
+test('BO_MAU: 14 bộ, bộ 1 là MAC_DINH', () => {
+  assert.strictEqual(Mau.BO_MAU.length, 14);
+  assert.strictEqual(Mau.BO_MAU[0], Mau.MAC_DINH);
+  assert.ok(Mau.BO_MAU[13][2].lab);
+});
