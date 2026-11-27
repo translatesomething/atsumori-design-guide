@@ -1,4 +1,6 @@
-# Dự án: Tô theo ô — bản vẽ My Design cho Animal Crossing: New Horizons
+# Dự án: Atsumori Design Guide — bản vẽ My Design cho Animal Crossing: New Horizons
+
+Tên cũ "Tô theo ô" (vẫn còn trong key localStorage `acnh-to-theo-o-v2` và file chuyển hướng `acnh-to-theo-o.html`, giữ để không mất tiến độ / link cũ).
 
 ## Mục tiêu
 Web app: người dùng upload một ảnh bất kỳ, app tạo bản vẽ 32×32 với tối đa 15 màu
