@@ -28,7 +28,7 @@ Bố cục màn hình tô giống game (hàng ô màu trên lưới, thanh trư�
 | `index.html`, `style.css` | trang |
 | `app.js` | giao diện, trạng thái, vẽ lưới |
 | `color.js` (`Color`) | bảng màu thật, Lab, chọn màu (`pickColors`), xếp màu vào 15 ô (`assignSlots`) |
-| `converter.js` (`Converter`) | lấy mẫu ảnh, k-means, dithering, `makePattern`, thử 14 bộ (`pickPreset`) |
+| `converter.js` (`Converter`) | lấy mẫu ảnh, k-means, dithering, `makePattern`, thử 14 bộ (`pickPreset`, dùng chung phần k-means không phụ thuộc bộ qua `prepare`; ~40 ms) |
 | `store.js` (`Store`) | đọc/ghi localStorage (JSON lưu = trạng thái trong bộ nhớ) |
 | `palette-data.js` | **sinh tự động** từ `data/acnh-slider-colors.csv` và `data/presets.json`, đừng sửa tay |
 | `tools/build-palette.js` | sinh lại `palette-data.js` và tự kiểm tra |
@@ -82,6 +82,7 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 - Preview ảnh gốc 32×32 và kết quả. Dòng ghi nguồn bảng màu ở cuối trang.
 - localStorage key `atsumori-design-guide-v1` (chưa có người dùng thật nên đã bỏ phần tương thích với các key/định dạng cũ).
   Đổi tùy chọn khi đã có tiến độ → hiện nút xác nhận thay vì tạo lại ngay.
+  Thay đổi chưa bấm "Áp dụng" không được lưu (lưu `S.applied`). Sau khi tải lại: ngăn mở ở ô nhiều ô nhất, "Khung ảnh" bị khóa (chỉ còn ảnh 32×32).
 - `index.html?demo`: chạy ảnh mẫu, không đụng localStorage (dùng cho kiểm tra headless).
 
 ## Việc tiếp theo (theo thứ tự ưu tiên đề xuất)

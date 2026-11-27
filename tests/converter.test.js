@@ -63,3 +63,17 @@ test('pickPreset: tries all 14, picks by the documented order, fast enough', () 
   assert.strictEqual(r.results[r.best], r.results.slice().sort(order)[0]);
   assert.strictEqual(r.results[r.best].pattern.grid.length, 1024);
 });
+
+test('pickPreset gives exactly the same pattern as makePattern for each preset', () => {
+  const Color = require('../color.js');
+  const img = image((x, y) => [(x * 37 + y * 11) % 256, (x * 5 + y * 23) % 256, (x * y) % 256, 255]);
+  const r = Converter.pickPreset(img, opts);
+  for (const p of [0, 5, 13]) assert.deepStrictEqual(r.results[p].pattern, Converter.makePattern(img, opts, Color.PRESETS[p]));
+});
+test('pickPreset shares the preset-independent k-means work (well under 14× one makePattern)', () => {
+  const img = image((x, y) => [(x * 37 + y * 11) % 256, (x * 5 + y * 23) % 256, (x * y) % 256, 255]);
+  Converter.pickPreset(img, opts); // warm up
+  let t = Date.now(); for (let i = 0; i < 3; i++) Converter.makePattern(img, opts); const one = (Date.now() - t) / 3;
+  t = Date.now(); Converter.pickPreset(img, opts); const all = Date.now() - t;
+  assert.ok(all < one * 7, `pickPreset ${all} ms vs makePattern ${one.toFixed(1)} ms`);
+});

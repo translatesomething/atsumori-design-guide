@@ -13,7 +13,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
   font:400 15px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 button,input,select{font:inherit;color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within,label.pill:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .wrap{max-width:1320px;margin:0 auto;padding:18px 18px 40px}
 h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:var(--ink)}
 .hint{font-size:12.5px;color:var(--muted)}
@@ -65,7 +65,7 @@ h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:
 .step-row{display:flex;height:24px;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .step{flex:1;min-width:0;border:0;padding:0;cursor:pointer}
 .step:hover{filter:brightness(1.12)}
-.step:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+.step:focus-visible{outline:3px solid var(--ink);outline-offset:1px;position:relative;z-index:1}
 .note{margin:8px 0 2px;font-size:13px;color:var(--muted)}
 .info{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
 .acts{display:flex;gap:14px;flex-wrap:wrap}
@@ -95,6 +95,7 @@ h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:
 .row label{font-size:14px;font-weight:600}
 .row output{font:700 18px/1 "Baloo 2",sans-serif;min-width:2ch}
 input[type=range]{accent-color:var(--teal);flex:1;min-width:100px}
+select:disabled{opacity:.6;cursor:not-allowed}
 select{background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:6px 10px;max-width:100%}
 .check{display:flex;align-items:flex-start;gap:8px;font-size:14px;cursor:pointer;line-height:1.4}
 .check input{accent-color:var(--teal);width:17px;height:17px;flex:none;margin-top:2px}
@@ -140,6 +141,10 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 /* ---------- Medium-wide screens: tray gets its own row under the logo so the 16 slots stay on one line ---------- */
 @media (max-width:1180px){
   .tray{flex-basis:100%;margin-top:0;padding:14px 16px;border-radius:24px}
+}
+@media (max-width:900px){
+  .slot{width:36px;height:36px;font-size:14px}
+  .palette-row{gap:7px}
 }
 /* ---------- Medium screens: left column moves below ---------- */
 @media (max-width:1100px){

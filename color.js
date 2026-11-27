@@ -39,9 +39,21 @@ const Color = (() => {
   // A centroid within this Lab distance of a preset colour uses that preset colour as-is (no slider edit).
   const SNAP_THRESHOLD = 8;
 
+  // Hot path (called for every centroid of every preset): squared distances, plus a small memo because
+  // the 14 presets share many identical centroids.
+  const nearestMemo = new Map();
   function nearestCandidate(lab) {
+    const key = lab[0] + ',' + lab[1] + ',' + lab[2];
+    const hit = nearestMemo.get(key);
+    if (hit) return hit;
     let best = CANDIDATES[0], bd = Infinity;
-    for (const c of CANDIDATES) { const d = labDist(lab, c.lab); if (d < bd) { bd = d; best = c; } }
+    const L = lab[0], A = lab[1], B = lab[2];
+    for (let i = 0; i < CANDIDATES.length; i++) {
+      const c = CANDIDATES[i].lab, dl = L - c[0], da = A - c[1], db = B - c[2], d = dl * dl + da * da + db * db;
+      if (d < bd) { bd = d; best = CANDIDATES[i]; }
+    }
+    if (nearestMemo.size > 5000) nearestMemo.clear();
+    nearestMemo.set(key, best);
     return best;
   }
 
@@ -155,7 +167,9 @@ const Color = (() => {
   const slotStatus = (slot, cellCount) => cellCount === 0 ? 'unused' : slot.custom ? 'needs-edit' : 'ready';
   // The colour slot i currently has in the game: a slot that needs editing but isn't done in the game yet
   // still has its base colour, with `target` = the colour to change it to; unused slots keep the base colour.
+  // A slot already changed in the game shows its new colour even if no cell uses it any more.
   function displayColor(slot, i, cellCount, base = DEFAULT) {
+    if (slot.custom && slot.doneInGame === true) return { fill: slotColor(slot, i, base), target: null };
     if (slotStatus(slot, cellCount) !== 'needs-edit') return { fill: base[i].rgb.slice(), target: null };
     const target = slotColor(slot, i, base);
     return slot.doneInGame === true ? { fill: target, target: null } : { fill: base[i].rgb.slice(), target };
