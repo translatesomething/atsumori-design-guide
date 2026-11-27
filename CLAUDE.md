@@ -1,6 +1,6 @@
 # Dự án: Atsumori Design Guide — bản vẽ My Design cho Animal Crossing: New Horizons
 
-Tên cũ "Tô theo ô" (vẫn còn trong key localStorage `acnh-to-theo-o-v2` và file chuyển hướng `acnh-to-theo-o.html`, giữ để không mất tiến độ / link cũ).
+Tên cũ: "Tô theo ô".
 
 ## Mục tiêu
 Web app: người dùng upload một ảnh bất kỳ, app tạo bản vẽ 32×32 với tối đa 15 màu
@@ -29,11 +29,10 @@ Bố cục màn hình tô giống game (hàng ô màu trên lưới, thanh trư�
 | `app.js` | giao diện, trạng thái, vẽ lưới |
 | `color.js` (`Color`) | bảng màu thật, Lab, chọn màu (`pickColors`), xếp màu vào 15 ô (`assignSlots`) |
 | `converter.js` (`Converter`) | lấy mẫu ảnh, k-means, dithering, `makePattern`, thử 14 bộ (`pickPreset`) |
-| `store.js` (`Store`) | đọc/ghi localStorage, chuyển dữ liệu từ v1 (JSON lưu vẫn dùng tên trường cũ để giữ tiến độ) |
+| `store.js` (`Store`) | đọc/ghi localStorage (JSON lưu = trạng thái trong bộ nhớ) |
 | `palette-data.js` | **sinh tự động** từ `data/acnh-slider-colors.csv` và `data/presets.json`, đừng sửa tay |
 | `tools/build-palette.js` | sinh lại `palette-data.js` và tự kiểm tra |
 | `tools/check-page.js` | mở `index.html?demo` bằng Chrome headless (qua `tools/test-frame.html`), kiểm tra lỗi console, 16 ô màu, 60 nấc, nền sáng, không cuộn ngang |
-| `acnh-to-theo-o.html` | chỉ còn chuyển hướng sang `index.html` |
 
 Các file logic dùng được cả trên trình duyệt (biến toàn cục) và Node (`module.exports`).
 
@@ -81,7 +80,7 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 - Lưới canvas có tọa độ hàng/cột, số ô màu trong ô, vạch đậm mỗi 4 ô, vạch giữa mỗi 16 ô.
 - Chế độ: Xem / Đánh dấu đã tô (kéo để đánh dấu nhiều ô) / Sửa ô (tô lại bằng ô màu đã chọn, kể cả trong suốt).
 - Preview ảnh gốc 32×32 và kết quả. Dòng ghi nguồn bảng màu ở cuối trang.
-- localStorage key `acnh-to-theo-o-v2`; tự chuyển từ `acnh-to-theo-o-v1` (giữ thứ tự màu cũ: màu i ở ô i), không xóa key v1.
+- localStorage key `atsumori-design-guide-v1` (chưa có người dùng thật nên đã bỏ phần tương thích với các key/định dạng cũ).
   Đổi tùy chọn khi đã có tiến độ → hiện nút xác nhận thay vì tạo lại ngay.
 - `index.html?demo`: chạy ảnh mẫu, không đụng localStorage (dùng cho kiểm tra headless).
 
