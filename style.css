@@ -22,7 +22,7 @@ h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:
 /* ---------- Top: logo + palette tray ---------- */
 .top{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
 .logo{margin:0;display:inline-flex;align-items:center;gap:10px;background:var(--pink-dark);color:#fff;
-  font:800 26px/1 "Baloo 2",sans-serif;padding:12px 20px 10px;border-radius:14px;white-space:nowrap;
+  font:800 24px/1.05 "Baloo 2",sans-serif;padding:12px 18px 10px;border-radius:14px;max-width:215px;
   box-shadow:0 3px 0 rgba(0,0,0,.06)}
 .logo-dot{width:22px;height:22px;border-radius:50%;background:#fff;position:relative;flex:none}
 .logo-dot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pink-dark)}
@@ -150,7 +150,7 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 @media (max-width:760px){
   /* On phones, move the "Tải ảnh lên / Thử với ảnh mẫu" buttons above the frame so they are easy to find */
   .wrap{padding:12px 12px 32px;display:flex;flex-direction:column}
-  .top{order:1}.summary{order:2}.drawer{order:3}.actions{order:4;margin:0 0 14px}.layout{order:5}.credits{order:6}
+  .top{order:1}.intro{order:2}.summary{order:3}.drawer{order:4}.actions{order:5;margin:0 0 14px}.layout{order:6}.credits{order:7}
   .top{gap:10px}
   .logo{font-size:22px;padding:10px 16px 8px}
   .tray{flex-basis:100%;margin-top:0;padding:12px 12px 16px;border-radius:24px}

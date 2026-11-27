@@ -49,6 +49,7 @@ if (c && reload) {
     if (ratio !== null && ratio < need) errors.push(`contrast of ${name} is ${ratio}:1, needs ${need}:1`);
   }
   if (!/Animal Crossing/.test(c.intro || '')) errors.push('the intro sentence explaining the tool is missing');
+  if (c.introBelowLogo !== true) errors.push('the intro sentence must sit below the logo');
   if (width >= 900 && c.paletteOneRow !== true) errors.push(`the 15 slots + transparent slot must fit on one row at width ${width}`);
   if (interact) {
     if (!c.interactions) errors.push('interaction scenarios did not run' + (c.error ? ': ' + c.error : ''));

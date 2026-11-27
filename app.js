@@ -1,4 +1,4 @@
-// UI of the "Tô theo ô" page. (User-facing text stays Vietnamese.)
+// UI of the Atsumori Design Guide page. (User-facing text stays Vietnamese.)
 (() => {
 const N = Converter.N;
 const $ = s => document.querySelector(s);
@@ -418,6 +418,7 @@ if (DEMO) {
     },
     intro: (document.getElementById('intro') || {}).textContent || '',
     paletteOneRow: new Set(rowTops).size === 1,
+    introBelowLogo: document.querySelector('.logo').getBoundingClientRect().bottom <= document.getElementById('intro').getBoundingClientRect().top,
     slotCount: document.querySelectorAll('#palette-row .slot').length,
     stepCount: document.querySelectorAll('#drawer .step').length,
     bg: getComputedStyle(document.body).backgroundColor,
