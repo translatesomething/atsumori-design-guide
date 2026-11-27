@@ -392,7 +392,28 @@ if (DEMO) {
   window.__state = S; // read by tools/test-frame.html when running interaction scenarios
   demoImage();
   S.selected = 0; renderPalette();
+  // WCAG contrast of an element's text against the first opaque background behind it.
+  const rgbOf = s => (s.match(/[\d.]+/g) || []).map(Number);
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const contrastOf = el => {
+    if (!el) return null;
+    let bg = null;
+    for (let e = el; e; e = e.parentElement) { const c = rgbOf(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0.9)) { bg = c; break; } }
+    const fg = rgbOf(getComputedStyle(el).color), a = lum(fg), b = lum(bg || [255, 255, 255]);
+    return Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 100) / 100;
+  };
+  // offsetTop ignores the lift transform on the selected slot
+  const rowTops = [...document.querySelectorAll('#palette-row .slot')].map(b => b.offsetTop);
   document.body.dataset.check = JSON.stringify({
+    contrast: {
+      summary: contrastOf(document.getElementById('summary')), info: contrastOf(document.querySelector('#drawer .info')),
+      note: contrastOf(document.querySelector('#drawer .note')), drawerAction: contrastOf(document.querySelector('#drawer .acts button')),
+      demoPill: contrastOf(document.getElementById('demo')), activeMode: contrastOf(document.querySelector('.seg button[aria-pressed="true"]')),
+      hint: contrastOf(document.querySelector('.guide .hint')), logo: contrastOf(document.querySelector('.logo')),
+      status: contrastOf(document.getElementById('status')),
+    },
+    intro: (document.getElementById('intro') || {}).textContent || '',
+    paletteOneRow: new Set(rowTops).size === 1,
     slotCount: document.querySelectorAll('#palette-row .slot').length,
     stepCount: document.querySelectorAll('#drawer .step').length,
     bg: getComputedStyle(document.body).backgroundColor,

@@ -34,6 +34,13 @@ if (c) {
   const light = ch ? 0.299 * ch[0] + 0.587 * ch[1] + 0.114 * ch[2] : 0;
   if (light < 200) errors.push(`page background must be light (luma ${light.toFixed(0)} < 200): ${c.bg}`);
   if (c.rowAboveGrid !== true) errors.push('the palette row must sit above the grid');
+  // Readable text: 4.5:1 for normal text, 3:1 for the large bold logo.
+  for (const [name, ratio] of Object.entries(c.contrast || {})) {
+    const need = name === 'logo' ? 3 : 4.5;
+    if (ratio !== null && ratio < need) errors.push(`contrast of ${name} is ${ratio}:1, needs ${need}:1`);
+  }
+  if (!/Animal Crossing/.test(c.intro || '')) errors.push('the intro sentence explaining the tool is missing');
+  if (width >= 900 && c.paletteOneRow !== true) errors.push(`the 15 slots + transparent slot must fit on one row at width ${width}`);
   if (interact) {
     if (!c.interactions) errors.push('interaction scenarios did not run' + (c.error ? ': ' + c.error : ''));
     else for (const [name, ok] of Object.entries(c.interactions)) if (ok !== true) errors.push(`scenario ${name}: ${ok}`);
