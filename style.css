@@ -1,9 +1,9 @@
-/* Giao diện sáng, dễ thương: nền kem, khay/panel hồng phấn, khung vẽ nâu ấm, nút teal/nâu dạng viên thuốc.
-   Chỉ có chế độ sáng. Tên biến --paper/--surface/--ink/--muted/--line/--soft được app.js đọc khi vẽ lưới. */
+/* Bright, cute look: cream background, pastel-pink tray/panels, warm brown drawing frame, teal/brown pill buttons.
+   Light mode only. --paper/--surface/--ink/--muted/--line/--soft are read by app.js when drawing the grid. */
 :root{
   --paper:#F7F2E2; --surface:#FFFDF7; --ink:#5A4636; --muted:#9A8672; --line:#E8DCC3; --soft:#FBF5E8;
-  --pink:#FFD3DA; --pink-dam:#F6A5B4; --brown:#8D7B63; --brown-dam:#6F5F4B;
-  --teal:#13A99B; --teal-chu:#0D8076; --mustard:#F2B630; --mustard-ink:#3A2A00;
+  --pink:#FFD3DA; --pink-dark:#F6A5B4; --brown:#8D7B63; --brown-dark:#6F5F4B;
+  --teal:#13A99B; --teal-text:#0D8076; --mustard:#F2B630; --mustard-ink:#3A2A00;
   color-scheme:light;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -17,63 +17,63 @@ button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-w
 .wrap{max-width:1320px;margin:0 auto;padding:18px 18px 40px}
 h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:var(--ink)}
 .hint{font-size:12.5px;color:var(--muted)}
-.linkbtn{background:none;border:0;padding:0;color:var(--teal-chu);font-weight:600;text-decoration:underline;cursor:pointer;font-size:13px}
+.link-btn{background:none;border:0;padding:0;color:var(--teal-text);font-weight:600;text-decoration:underline;cursor:pointer;font-size:13px}
 
-/* ---------- Đầu trang: logo + khay hàng ô màu ---------- */
-.dau{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
-.logo{margin:0;display:inline-flex;align-items:center;gap:10px;background:var(--pink-dam);color:#fff;
+/* ---------- Top: logo + palette tray ---------- */
+.top{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.logo{margin:0;display:inline-flex;align-items:center;gap:10px;background:var(--pink-dark);color:#fff;
   font:800 26px/1 "Baloo 2",sans-serif;padding:12px 20px 10px;border-radius:14px;white-space:nowrap;
   box-shadow:0 3px 0 rgba(0,0,0,.06)}
-.logo-cham{width:22px;height:22px;border-radius:50%;background:#fff;position:relative;flex:none}
-.logo-cham::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pink-dam)}
-.khay{flex:1;min-width:0;background:var(--pink);border-radius:0 0 30px 30px;padding:12px 22px 16px;margin-top:-18px;
+.logo-dot{width:22px;height:22px;border-radius:50%;background:#fff;position:relative;flex:none}
+.logo-dot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pink-dark)}
+.tray{flex:1;min-width:0;background:var(--pink);border-radius:0 0 30px 30px;padding:12px 22px 16px;margin-top:-18px;
   padding-top:30px;box-shadow:0 3px 0 rgba(0,0,0,.04)}
 
-/* Hàng ô màu: 15 ô + ô trong suốt ở cuối, cùng thứ tự với game */
-.hang-mau{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
-.o-mau{position:relative;width:40px;height:40px;border-radius:50%;border:0;padding:0;cursor:pointer;
+/* Palette row: 15 slots + the transparent slot last, same order as in the game */
+.palette-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.slot{position:relative;width:40px;height:40px;border-radius:50%;border:0;padding:0;cursor:pointer;
   display:grid;place-items:center;font:700 15px/1 "Baloo 2",sans-serif;transition:transform .12s;
   box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),0 2px 3px rgba(0,0,0,.12)}
-.o-mau::after{content:"";position:absolute;top:6px;left:8px;width:10px;height:7px;border-radius:50%;
+.slot::after{content:"";position:absolute;top:6px;left:8px;width:10px;height:7px;border-radius:50%;
   background:rgba(255,255,255,.55);transform:rotate(-25deg);pointer-events:none}
-.o-mau[data-trang-thai="trong-suot"]::after{display:none}
-.o-mau .nhan{position:absolute;bottom:-5px;right:-6px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;
+.slot[data-status="transparent"]::after{display:none}
+.slot .badge{position:absolute;bottom:-5px;right:-6px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;
   font:700 10px/16px "Be Vietnam Pro",sans-serif;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-.o-mau[data-trang-thai="can-chinh"] .nhan{background:var(--mustard);color:var(--mustard-ink);border-color:transparent}
-.o-mau[data-trang-thai="khong-dung"]{opacity:.5}
-.o-mau[data-trang-thai="trong-suot"]{background:repeating-linear-gradient(-45deg,#fff 0 4px,#E9E1D2 4px 8px)!important;color:var(--muted)}
-/* Chấm màu đích: ô cần chỉnh mà chưa chỉnh trong game (nền vẫn là màu game đang có) */
-.o-mau .dich{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;
+.slot[data-status="needs-edit"] .badge{background:var(--mustard);color:var(--mustard-ink);border-color:transparent}
+.slot[data-status="unused"]{opacity:.5}
+.slot[data-status="transparent"]{background:repeating-linear-gradient(-45deg,#fff 0 4px,#E9E1D2 4px 8px)!important;color:var(--muted)}
+/* Target dot: a slot that needs editing but is not done in the game yet (fill = colour the game has now) */
+.slot .target{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;
   border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.3)}
-.o-mau[data-da-chinh="1"] .nhan{background:var(--teal);color:#fff;border-color:transparent}
-.o-mau.chon{transform:translateY(-3px) scale(1.15);z-index:1}
-.o-mau.chon::before{content:"";position:absolute;left:20%;right:20%;bottom:-12px;height:4px;border-radius:4px;background:var(--teal)}
-.o-mau.mo{opacity:.35}
+.slot[data-done-in-game="1"] .badge{background:var(--teal);color:#fff;border-color:transparent}
+.slot.selected{transform:translateY(-3px) scale(1.15);z-index:1}
+.slot.selected::before{content:"";position:absolute;left:20%;right:20%;bottom:-12px;height:4px;border-radius:4px;background:var(--teal)}
+.slot.dim{opacity:.35}
 
-.tom-tat{margin:12px auto 10px;text-align:center;font-size:14px;color:var(--muted);min-height:1.2em;max-width:900px}
-.tom-tat b{color:var(--ink)}
+.summary{margin:12px auto 10px;text-align:center;font-size:14px;color:var(--muted);min-height:1.2em;max-width:900px}
+.summary b{color:var(--ink)}
 
-/* ---------- Ngăn thanh trượt: chia đúng số nấc như game, kim chỉ phía trên, kèm số ---------- */
-.ngan{background:var(--pink);border-radius:24px;padding:8px 22px 14px;margin:0 auto 16px;max-width:900px}
-.thanh{display:grid;grid-template-columns:96px minmax(0,1fr) 50px;align-items:end;gap:12px;margin:10px 0 2px}
-.thanh .ten{font:700 16px/1.2 "Baloo 2",sans-serif;color:var(--ink);padding-bottom:2px}
-.thanh .so{font:700 18px/1 "Baloo 2",sans-serif;text-align:right}
-.thanh .so small{font-weight:400;font-size:11px;color:var(--muted)}
-.ray{position:relative;padding-top:14px}
-.kim{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid var(--brown-dam);transform:translateX(-50%)}
-.nacs{display:flex;height:24px;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
-.nac{flex:1;min-width:0;border:0;padding:0;cursor:pointer}
-.nac:hover{filter:brightness(1.12)}
-.nac:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
-.ghi-chu{margin:8px 0 2px;font-size:13px;color:var(--muted)}
-.thong-tin{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+/* ---------- Slider drawer: exact step count like the game, pointer above, with numbers ---------- */
+.drawer{background:var(--pink);border-radius:24px;padding:8px 22px 14px;margin:0 auto 16px;max-width:900px}
+.slider{display:grid;grid-template-columns:96px minmax(0,1fr) 50px;align-items:end;gap:12px;margin:10px 0 2px}
+.slider .name{font:700 16px/1.2 "Baloo 2",sans-serif;color:var(--ink);padding-bottom:2px}
+.slider .value{font:700 18px/1 "Baloo 2",sans-serif;text-align:right}
+.slider .value small{font-weight:400;font-size:11px;color:var(--muted)}
+.track{position:relative;padding-top:14px}
+.pointer{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid var(--brown-dark);transform:translateX(-50%)}
+.step-row{display:flex;height:24px;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.step{flex:1;min-width:0;border:0;padding:0;cursor:pointer}
+.step:hover{filter:brightness(1.12)}
+.step:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+.note{margin:8px 0 2px;font-size:13px;color:var(--muted)}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
 .acts{display:flex;gap:14px;flex-wrap:wrap}
-.acts button{background:none;border:0;padding:0;color:var(--teal-chu);font-weight:700;font-size:13px;cursor:pointer}
+.acts button{background:none;border:0;padding:0;color:var(--teal-text);font-weight:700;font-size:13px;cursor:pointer}
 
-/* ---------- Bố cục 3 cột ---------- */
-.bo-cuc{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;gap:20px;align-items:start;margin-top:6px}
-.cot-trai,.cot-phai{display:grid;gap:16px}
-.the{background:var(--surface);border-radius:20px;padding:14px;box-shadow:0 3px 0 rgba(0,0,0,.05)}
+/* ---------- 3-column layout ---------- */
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;gap:20px;align-items:start;margin-top:6px}
+.col-left,.col-right{display:grid;gap:16px}
+.card{background:var(--surface);border-radius:20px;padding:14px;box-shadow:0 3px 0 rgba(0,0,0,.05)}
 
 .previews{display:flex;gap:12px;justify-content:center}
 .previews figure{margin:0;text-align:center}
@@ -90,7 +90,7 @@ h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:
 
 .settings{display:grid;gap:10px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.row.cot{flex-direction:column;align-items:stretch;gap:4px}
+.row.stack{flex-direction:column;align-items:stretch;gap:4px}
 .row label{font-size:14px;font-weight:600}
 .row output{font:700 18px/1 "Baloo 2",sans-serif;min-width:2ch}
 input[type=range]{accent-color:var(--teal);flex:1;min-width:100px}
@@ -100,16 +100,16 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 .apply{display:none;background:var(--mustard);color:var(--mustard-ink);border:0;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer}
 .apply.show{display:inline-block}
 
-/* Khung vẽ: khung nâu bo góc, lưới trắng bên trong */
-.khung-ve{background:var(--brown);border-radius:22px;padding:22px;box-shadow:inset 0 0 0 4px var(--brown-dam),0 4px 0 rgba(0,0,0,.08)}
+/* Drawing frame: rounded brown frame, white grid inside */
+.frame{background:var(--brown);border-radius:22px;padding:22px;box-shadow:inset 0 0 0 4px var(--brown-dark),0 4px 0 rgba(0,0,0,.08)}
 .chart-wrap{position:relative;background:var(--surface);border-radius:10px;overflow:hidden}
 #chart{display:block;width:100%}
 .empty{display:grid;place-items:center;text-align:center;min-height:360px;color:var(--muted);padding:24px}
 .empty p{max-width:40ch;margin:6px auto 0}
 .status{font-size:13px;color:#F4ECDD;min-height:1.5em;margin-top:8px;text-align:center}
 
-/* Panel hồng bên phải */
-.panel-hong{background:var(--pink);border-radius:30px;padding:18px;display:grid;gap:14px}
+/* Pink panel on the right */
+.panel{background:var(--pink);border-radius:30px;padding:18px;display:grid;gap:14px}
 .seg{display:flex;background:var(--surface);border-radius:999px;padding:4px;gap:2px}
 .seg button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12)}
@@ -120,46 +120,46 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 .progress-box span{font-size:13px;color:var(--ink);white-space:nowrap;font-weight:600}
 .ghost{justify-self:start;background:var(--surface);border:0;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
 .ghost:hover{color:var(--ink)}
-.huong-dan{background:var(--surface);border-radius:20px;padding:14px}
-.steps{margin:0 0 8px;padding-left:20px;display:grid;gap:8px;font-size:13.5px}
-.steps li::marker{font-weight:700;color:var(--teal-chu)}
+.guide{background:var(--surface);border-radius:20px;padding:14px}
+.guide-list{margin:0 0 8px;padding-left:20px;display:grid;gap:8px;font-size:13.5px}
+.guide-list li::marker{font-weight:700;color:var(--teal-text)}
 
-/* Nút chính ở góc dưới phải (giống cặp nút Import/Export) */
-.nut-goc{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:18px}
+/* Main buttons bottom right (like an Import/Export pair) */
+.actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:18px}
 .pill{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 22px;cursor:pointer;
   font:700 17px/1.2 "Baloo 2",sans-serif;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
-.pill-nau{background:var(--brown-dam)}
+.pill-brown{background:var(--brown-dark)}
 .pill-teal{background:var(--teal)}
 
-.nguon{margin-top:24px;font-size:12.5px;color:var(--muted);text-align:center}
-.nguon a{color:var(--teal-chu)}
+.credits{margin-top:24px;font-size:12.5px;color:var(--muted);text-align:center}
+.credits a{color:var(--teal-text)}
 
-/* ---------- Màn hình vừa: cột trái xuống dưới ---------- */
+/* ---------- Medium screens: left column moves below ---------- */
 @media (max-width:1100px){
-  .bo-cuc{grid-template-columns:minmax(0,1fr) 280px}
-  .cot-trai{grid-column:1 / -1;grid-row:2;grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .layout{grid-template-columns:minmax(0,1fr) 280px}
+  .col-left{grid-column:1 / -1;grid-row:2;grid-template-columns:auto minmax(0,1fr);align-items:start}
 }
-/* ---------- Màn hình hẹp: khay → ngăn → khung vẽ → panel phải → cột trái ---------- */
+/* ---------- Narrow screens: tray → drawer → frame → right panel → left column ---------- */
 @media (max-width:760px){
-  /* Trên điện thoại, đưa nút "Tải ảnh lên / Thử với ảnh mẫu" lên trước khung vẽ cho dễ thấy */
+  /* On phones, move the "Tải ảnh lên / Thử với ảnh mẫu" buttons above the frame so they are easy to find */
   .wrap{padding:12px 12px 32px;display:flex;flex-direction:column}
-  .dau{order:1}.tom-tat{order:2}.ngan{order:3}.nut-goc{order:4;margin:0 0 14px}.bo-cuc{order:5}.nguon{order:6}
-  .dau{gap:10px}
+  .top{order:1}.summary{order:2}.drawer{order:3}.actions{order:4;margin:0 0 14px}.layout{order:5}.credits{order:6}
+  .top{gap:10px}
   .logo{font-size:22px;padding:10px 16px 8px}
-  .khay{flex-basis:100%;margin-top:0;padding:12px 12px 16px;border-radius:24px}
-  .hang-mau{gap:8px}
-  .ngan{padding:6px 14px 12px;width:100%}
-  .tom-tat{width:100%}
-  .bo-cuc{grid-template-columns:minmax(0,1fr)}
-  .khung-ve{padding:10px;border-radius:18px}
-  .cot-phai{grid-row:2}
-  .cot-trai{grid-row:3;grid-template-columns:minmax(0,1fr)}
-  .nut-goc{justify-content:center}
+  .tray{flex-basis:100%;margin-top:0;padding:12px 12px 16px;border-radius:24px}
+  .palette-row{gap:8px}
+  .drawer{padding:6px 14px 12px;width:100%}
+  .summary{width:100%}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .frame{padding:10px;border-radius:18px}
+  .col-right{grid-row:2}
+  .col-left{grid-row:3;grid-template-columns:minmax(0,1fr)}
+  .actions{justify-content:center}
 }
 @media (max-width:520px){
-  .o-mau{width:34px;height:34px;font-size:14px}
-  .thanh{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ten so" "ray ray";row-gap:2px}
-  .thanh .ten{grid-area:ten}.thanh .so{grid-area:so}.thanh .ray{grid-area:ray}
+  .slot{width:34px;height:34px;font-size:14px}
+  .slider{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ten so" "ray ray";row-gap:2px}
+  .slider .name{grid-area:ten}.slider .value{grid-area:so}.slider .track{grid-area:ray}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
