@@ -59,11 +59,11 @@ function settingsChanged() {
   syncSettingsUI();
   if (!S.src) return;
   if (S.settings.fit !== lastFit && !S.img) $('#applyHint').textContent = 'Chọn lại ảnh để đổi khung.';
-  if (doneCount() > 0 || S.daSua) setPending(true); else generate();
+  if (doneCount() > 0 || S.daSua || S.o.some(o => o.daChinhGame === true)) setPending(true); else generate();
 }
 function setPending(on) {
   $('#apply').classList.toggle('show', on);
-  $('#applyHint').textContent = on ? 'Tạo lại sẽ xóa tiến độ đã đánh dấu và các ô đã sửa.' : '';
+  $('#applyHint').textContent = on ? 'Tạo lại sẽ xóa tiến độ, các ô đã sửa và dấu "đã chỉnh trong game".' : '';
 }
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) { $('#status').textContent = 'Tệp này không phải ảnh. Hãy chọn tệp PNG, JPG, GIF hoặc WebP.'; return; }
