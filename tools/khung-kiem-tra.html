@@ -50,6 +50,18 @@ function chayKichBan(d, w) {
     return !S.o[j].daChinhGame;
   });
   thu('tom-tat-dem-con-lai', () => d.getElementById('tom-tat').textContent.startsWith('Còn '));
+  thu('huong-dan-giai-thich-cham-va-nut', () => {
+    const t = d.getElementById('huong-dan').textContent;
+    return t.includes('chấm') && t.includes('Đã chỉnh trong game');
+  });
+  thu('doi-tuy-chon-giu-danh-dau-da-chinh', () => {
+    d.getElementById('demo').click(); // tạo lại: chưa có tiến độ, chưa sửa gì
+    nutO(j).click(); d.querySelector('#ngan [data-act="da-chinh-game"]').click();
+    const k = d.getElementById('k'); k.value = 10; k.dispatchEvent(new w.Event('change'));
+    const ok = d.getElementById('apply').classList.contains('show') && S.o[j].daChinhGame === true;
+    d.getElementById('apply').click(); // tạo lại để kịch bản sau bắt đầu sạch
+    return ok;
+  });
   thu('doi-tuy-chon-giu-chinh-sua', () => {
     d.querySelector('#hang-mau .o-mau[data-o="0"]').click();
     nac('h', 3).click();
