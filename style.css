@@ -84,6 +84,27 @@ select{background:var(--soft);border:1.5px solid var(--line);border-radius:10px;
 .tom-tat{margin:8px 2px 10px;font-size:13.5px;color:var(--muted);min-height:1.2em}
 .tom-tat b{color:var(--ink)}
 
+/* Ngăn thanh trượt: chia đúng số nấc như game, kim chỉ phía trên, kèm số */
+.ngan{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:-4px 0 12px}
+.thanh{display:grid;grid-template-columns:86px minmax(0,1fr) 46px;align-items:end;gap:10px;margin:10px 0 2px}
+.thanh .ten{font-size:13px;font-weight:600;padding-bottom:2px}
+.thanh .so{font:700 18px/1 "Baloo 2",sans-serif;text-align:right}
+.thanh .so small{font-weight:400;font-size:11px;color:var(--muted)}
+.ray{position:relative;padding-top:14px}
+.kim{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:11px solid var(--ink);transform:translateX(-50%)}
+.nacs{display:flex;height:22px;border-radius:999px;overflow:hidden;border:1px solid rgba(0,0,0,.12)}
+.nac{flex:1;min-width:0;border:0;padding:0;cursor:pointer}
+.nac:hover{filter:brightness(1.15)}
+.nac:focus-visible{outline:3px solid var(--mustard);outline-offset:-3px}
+.ghi-chu{margin:8px 0 2px;font-size:13px;color:var(--muted)}
+.thong-tin{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.acts{display:flex;gap:12px}
+.acts button{background:none;border:0;padding:0;color:var(--teal);font-weight:600;font-size:13px;cursor:pointer}
+@media (max-width:520px){
+  .thanh{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ten so" "ray ray";row-gap:2px}
+  .thanh .ten{grid-area:ten}.thanh .so{grid-area:so}.thanh .ray{grid-area:ray}
+}
+
 .chart-wrap{position:relative}
 #chart{display:block;width:100%;border-radius:8px}
 .empty{display:grid;place-items:center;text-align:center;min-height:340px;border:2px dashed var(--line);border-radius:14px;color:var(--muted);padding:24px}

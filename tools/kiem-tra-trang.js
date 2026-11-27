@@ -28,7 +28,7 @@ else {
 if (kt) {
   if (kt.soO !== 16) loi.push(`soO = ${kt.soO}, cần 16`);
   if (kt.scrollW > kt.clientW) loi.push(`cuộn ngang ở bề rộng ${rong}: scrollW ${kt.scrollW} > clientW ${kt.clientW}`);
-  if ('soNac' in kt || process.env.CAN_SO_NAC) { if (kt.soNac !== 60) loi.push(`soNac = ${kt.soNac}, cần 60`); }
+  if (kt.soNac !== 60) loi.push(`soNac = ${kt.soNac}, cần 60 (ngăn thanh trượt của ô 1: 30 + 15 + 15 nấc)`);
 }
 
 if (loi.length) { console.error('FAIL\n- ' + loi.join('\n- ')); process.exit(1); }
