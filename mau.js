@@ -66,6 +66,76 @@ const Mau = (() => {
     return ketQua;
   }
 
-  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau };
+  // ---- Xếp màu vào 15 ô ----
+  const CHI_PHI_O_KHONG_VI_TRI = 1000;
+  const soNac = (a, b) => Math.abs(a.h - b.h) + Math.abs(a.v - b.v) + Math.abs(a.b - b.b);
+  function viTriGanNhat(positions, from) {
+    if (!from) return { ...positions[0] };
+    let best = positions[0], bd = Infinity;
+    for (const p of positions) { const d = soNac(p, from); if (d < bd) { bd = d; best = p; } }
+    return { ...best };
+  }
+
+  // Hungarian (tối thiểu hóa), a là ma trận n×m với n ≤ m; trả về cột được gán cho mỗi hàng.
+  function hungarian(a) {
+    const n = a.length, m = a[0].length, INF = Infinity;
+    const u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0), p = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0;
+      const minv = new Array(m + 1).fill(INF), used = new Array(m + 1).fill(false);
+      do {
+        used[j0] = true;
+        const i0 = p[j0]; let delta = INF, j1 = 0;
+        for (let j = 1; j <= m; j++) if (!used[j]) {
+          const cur = a[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= m; j++) { if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta; }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const ans = new Array(n);
+    for (let j = 1; j <= m; j++) if (p[j]) ans[p[j] - 1] = j - 1;
+    return ans;
+  }
+
+  // mauBanVe: [{rgb, positions, macDinh}] → {o: [{chinh, pos}] × 15, oCuaMau: chỉ số ô của từng màu}
+  function xepO(mauBanVe, xuatPhat = MAC_DINH) {
+    const o = new Array(15).fill(null), oCuaMau = new Array(mauBanVe.length).fill(-1);
+    const conLai = [];
+    mauBanVe.forEach((c, i) => {
+      if (c.macDinh >= 0 && !o[c.macDinh]) { o[c.macDinh] = { chinh: false, pos: xuatPhat[c.macDinh].pos }; oCuaMau[i] = c.macDinh; }
+      else conLai.push(i);
+    });
+    const canChinh = [];
+    for (const i of conLai) {
+      const key = mauBanVe[i].rgb.join();
+      const j = xuatPhat.findIndex((d, k) => !o[k] && d.rgb.join() === key);
+      if (j >= 0) { o[j] = { chinh: false, pos: xuatPhat[j].pos }; oCuaMau[i] = j; }
+      else canChinh.push(i);
+    }
+    if (canChinh.length) {
+      const trong = []; for (let k = 0; k < 15; k++) if (!o[k]) trong.push(k);
+      const cost = canChinh.map(i => trong.map(k => {
+        const from = xuatPhat[k].pos, ps = mauBanVe[i].positions;
+        if (!from) return CHI_PHI_O_KHONG_VI_TRI;
+        return soNac(viTriGanNhat(ps, from), from);
+      }));
+      hungarian(cost).forEach((col, r) => {
+        const i = canChinh[r], k = trong[col];
+        o[k] = { chinh: true, pos: viTriGanNhat(mauBanVe[i].positions, xuatPhat[k].pos) };
+        oCuaMau[i] = k;
+      });
+    }
+    for (let k = 0; k < 15; k++) if (!o[k]) o[k] = { chinh: false, pos: xuatPhat[k].pos };
+    return { o, oCuaMau };
+  }
+
+  const mauCuaO = (o, i, xuatPhat = MAC_DINH) => o.chinh ? rgbAt(o.pos.h, o.pos.v, o.pos.b) : xuatPhat[i].rgb.slice();
+  const trangThaiO = (o, soO) => soO === 0 ? 'khong-dung' : o.chinh ? 'can-chinh' : 'dung-ngay';
+
+  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO };
 })();
 if (typeof module !== 'undefined') module.exports = Mau;
