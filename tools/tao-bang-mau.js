@@ -7,8 +7,11 @@ const CSV = path.join(ROOT, 'data', 'acnh-mau-thanh-truot.csv');
 const OUT = path.join(ROOT, 'bang-mau.js');
 const NH = 30, NV = 15, NB = 15, TOTAL = NH * NV * NB;
 
-// Bảng màu mặc định khi mở design trống mới (spec mục 5), số từ 1; null = không có trên thanh trượt.
-const MAC_DINH_1 = [
+// 14 bộ màu có sẵn (data/bo-mau-co-san.json, vị trí số từ 1; null = đen tuyệt đối, không có trên thanh trượt).
+// Bộ 1 là bảng màu mặc định khi mở design trống mới.
+const BO_MAU_1 = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'bo-mau-co-san.json'), 'utf8'));
+// Bảng mặc định đo riêng trước đó (spec 2026-11-28-man-hinh-to-giong-game, mục 5) — dùng để kiểm tra chéo bộ 1.
+const MAC_DINH_CU = [
   [1, 13, 15], [3, 13, 15], [6, 14, 15], [9, 13, 15], [11, 14, 9], [17, 12, 14], [18, 13, 14],
   [21, 12, 15], [23, 11, 15], [27, 10, 15], [2, 6, 15], [2, 9, 9], [1, 1, 15], [1, 1, 7], null,
 ];
@@ -37,11 +40,16 @@ function docCSV() {
 
 const hex = docCSV();
 const toRgb = x => [0, 2, 4].map(k => parseInt(x.substr(k, 2), 16));
-const macDinh = MAC_DINH_1.map(p => {
+const oCuaBo = p => {
   if (!p) return { rgb: [0, 0, 0], pos: null };
+  if (!(p[0] >= 1 && p[0] <= NH && p[1] >= 1 && p[1] <= NV && p[2] >= 1 && p[2] <= NB)) fail('vị trí bộ màu sai: ' + JSON.stringify(p));
   const pos = { h: p[0] - 1, v: p[1] - 1, b: p[2] - 1 };
   return { rgb: toRgb(hex[(pos.h * NV + pos.v) * NB + pos.b]), pos };
-});
+};
+if (BO_MAU_1.length !== 14 || BO_MAU_1.some(b => b.length !== 15)) fail('cần 14 bộ × 15 ô');
+const boMau = BO_MAU_1.map(b => b.map(oCuaBo));
+if (JSON.stringify(boMau[0]) !== JSON.stringify(MAC_DINH_CU.map(oCuaBo))) fail('bộ 1 không khớp bảng màu mặc định đã đo');
+const macDinh = boMau[0];
 
 const chunks = [];
 for (let h = 0; h < NH; h++) chunks.push(JSON.stringify(hex.slice(h * NV * NB, (h + 1) * NV * NB).join('')));
@@ -51,9 +59,13 @@ const src = `// File sinh tự động, đừng sửa tay, chạy node tools/tao
 // màu của (h,v,b) nằm ở ký tự ((h*15+v)*15+b)*6. Mỗi dòng dưới đây là một Hue.
 const ACNH_BANG_MAU =
   ${chunks.join(' +\n  ')};
-// Bảng màu mặc định khi mở design trống mới; pos = null: không có trên thanh trượt (đen tuyệt đối).
-const ACNH_MAC_DINH = ${JSON.stringify(macDinh)};
-if (typeof module !== 'undefined') module.exports = { ACNH_BANG_MAU, ACNH_MAC_DINH };
+// 14 bộ màu có sẵn trong game (bộ 1 = hàng ngay dưới bảng màu đang dùng); pos = null: đen tuyệt đối, không có trên thanh trượt.
+const ACNH_BO_MAU = [
+  ${boMau.map(b => JSON.stringify(b)).join(',\n  ')},
+];
+// Bảng màu mặc định khi mở design trống mới = bộ 1.
+const ACNH_MAC_DINH = ACNH_BO_MAU[0];
+if (typeof module !== 'undefined') module.exports = { ACNH_BANG_MAU, ACNH_BO_MAU, ACNH_MAC_DINH };
 `;
 fs.writeFileSync(OUT, src);
 

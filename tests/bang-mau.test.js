@@ -20,3 +20,21 @@ test('bảng màu mặc định', () => {
     assert.deepStrictEqual(D[i].rgb, [0, 2, 4].map(k => parseInt(hex.substr(k, 2), 16)));
   }
 });
+
+// ---- 14 bộ màu có sẵn ----
+const { ACNH_BO_MAU: B } = require('../bang-mau.js');
+test('14 bộ màu có sẵn, mỗi bộ 15 ô', () => {
+  assert.strictEqual(B.length, 14);
+  for (const bo of B) assert.strictEqual(bo.length, 15);
+});
+test('bộ 1 chính là bảng màu mặc định', () => assert.deepStrictEqual(B[0], D));
+test('giá trị mẫu của bộ màu', () => {
+  assert.deepStrictEqual(B[13][2], { rgb: [200, 200, 200], pos: { h: 0, v: 0, b: 12 } });
+  assert.deepStrictEqual(B[1][14], { rgb: [0, 0, 0], pos: null });
+});
+test('mỗi ô có vị trí thì màu khớp bảng', () => {
+  for (const bo of B) for (const c of bo) if (c.pos) {
+    const hex = at(c.pos.h, c.pos.v, c.pos.b);
+    assert.deepStrictEqual(c.rgb, [0, 2, 4].map(k => parseInt(hex.substr(k, 2), 16)));
+  }
+});
