@@ -9,19 +9,21 @@ const LuuTru = (() => {
 
   const laViTri = p => p && [p.h, p.v, p.b].every(Number.isInteger) && p.h >= 0 && p.h < 30 && p.v >= 0 && p.v < 15 && p.b >= 0 && p.b < 15;
   const gridHopLe = (g, max) => Array.isArray(g) && g.length === N2 && g.every(x => Number.isInteger(x) && x >= -1 && x <= max);
+  const laSoBo = x => Number.isInteger(x) && x >= 0 && x < 14;
   const caiDat = (s, uuTienMacDinh) => ({
     k: Number.isInteger(s && s.k) && s.k >= 2 && s.k <= 15 ? s.k : 15,
     fit: s && s.fit === 'contain' ? 'contain' : 'cover',
     dither: !!(s && s.dither),
     alpha: !(s && s.alpha === false),
     uuTien: s && typeof s.uuTien === 'boolean' ? s.uuTien : uuTienMacDinh,
+    bo: s && laSoBo(s.bo) ? s.bo : 'auto',
   });
 
   function ghi(tt) {
     return JSON.stringify({
       v: 2, src: toB64(new Uint8Array(tt.src.buffer, tt.src.byteOffset, tt.src.byteLength)),
       o: tt.o, grid: Array.from(tt.grid), done: toB64(tt.done),
-      settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: !!tt.daSua,
+      settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: !!tt.daSua, boDung: tt.boDung,
     });
   }
 
@@ -41,6 +43,7 @@ const LuuTru = (() => {
         }),
         grid: Int16Array.from(d.grid), done, settings: caiDat(d.settings, true),
         nums: d.nums !== false, guides: d.guides !== false, nganMo: d.nganMo !== false, daSua: d.daSua === true,
+        boDung: laSoBo(d.boDung) ? d.boDung : 0,
       };
     } catch (e) { return null; }
   }
@@ -62,7 +65,7 @@ const LuuTru = (() => {
       });
       return {
         src, o, grid: Int16Array.from(d.grid), done, settings: caiDat(d.settings, true),
-        nums: d.nums !== false, guides: d.guides !== false, nganMo: true, daSua: false,
+        nums: d.nums !== false, guides: d.guides !== false, nganMo: true, daSua: false, boDung: 0,
       };
     } catch (e) { return null; }
   }

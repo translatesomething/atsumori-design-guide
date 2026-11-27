@@ -42,3 +42,24 @@ test('k = 4 thì tối đa 4 ô được dùng; chạy hai lần ra cùng kết 
   assert.ok(new Set(a.grid).size <= 4);
   assert.deepStrictEqual(a, b);
 });
+
+// ---- chọn bộ màu xuất phát ----
+const thuTu = (a, b) => a.soCanChinh - b.soCanChinh || a.tongNac - b.tongNac || a.bo - b.bo;
+test('chonBo: ảnh toàn màu của bộ 1 → chọn bộ 1 (Review Focus 2)', () => {
+  const r = XuLyAnh.chonBo(anh(() => [230, 40, 40, 255]), opts);
+  assert.strictEqual(r.ds[0].soCanChinh, 0);
+  assert.strictEqual(r.tot, 0);
+});
+test('chonBo: ảnh toàn màu chỉ bộ 14 có → bộ 14 không cần chỉnh (Review Focus 3)', () => {
+  const r = XuLyAnh.chonBo(anh(() => [200, 200, 200, 255]), opts);
+  assert.strictEqual(r.ds[13].soCanChinh, 0);
+  assert.strictEqual(r.ds[r.tot].soCanChinh, 0);
+});
+test('chonBo: đủ 14 bộ, chọn đúng theo thứ tự, đủ nhanh (Review Focus 5)', () => {
+  const t0 = Date.now();
+  const r = XuLyAnh.chonBo(anh((x, y) => [x * 8, y * 8, 128, 255]), opts);
+  assert.ok(Date.now() - t0 < 3000, `chạy ${Date.now() - t0} ms`);
+  assert.strictEqual(r.ds.length, 14);
+  assert.strictEqual(r.ds[r.tot], r.ds.slice().sort(thuTu)[0]);
+  assert.ok(r.ds[r.tot].banVe.grid.length === 1024);
+});

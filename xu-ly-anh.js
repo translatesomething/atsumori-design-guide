@@ -100,6 +100,23 @@ const XuLyAnh = (() => {
     return { o, grid };
   }
 
-  return { N, sampleImage, taoBanVe };
+  // Thử từng bộ màu có sẵn làm điểm xuất phát. Bộ tốt nhất: ít ô cần chỉnh nhất, rồi ít nấc phải kéo nhất, rồi số bộ nhỏ hơn.
+  function chonBo(src, opts) {
+    const ds = M.BO_MAU.map((xp, bo) => {
+      const banVe = taoBanVe(src, opts, xp);
+      let soCanChinh = 0, tongNac = 0;
+      banVe.o.forEach((o, i) => {
+        if (!o.chinh) return;
+        soCanChinh++;
+        tongNac += xp[i].pos ? M.soNac(o.pos, xp[i].pos) : 1000;
+      });
+      return { bo, soCanChinh, tongNac, banVe };
+    });
+    let tot = 0;
+    ds.forEach((d, i) => { const t = ds[tot]; if (d.soCanChinh < t.soCanChinh || (d.soCanChinh === t.soCanChinh && d.tongNac < t.tongNac)) tot = i; });
+    return { tot, ds };
+  }
+
+  return { N, sampleImage, taoBanVe, chonBo };
 })();
 if (typeof module !== 'undefined') module.exports = XuLyAnh;

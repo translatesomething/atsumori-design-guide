@@ -1,7 +1,7 @@
 // Mô hình màu ACNH: bảng màu thanh trượt thật, chọn màu, xếp màu vào 15 ô.
 // Vị trí thanh trượt đánh số từ 0: {h:0..29, v:0..14, b:0..14}.
 const Mau = (() => {
-  const D = (typeof require === 'function') ? require('./bang-mau.js') : { ACNH_BANG_MAU, ACNH_MAC_DINH };
+  const D = (typeof require === 'function') ? require('./bang-mau.js') : { ACNH_BANG_MAU, ACNH_BO_MAU, ACNH_MAC_DINH };
   const T = D.ACNH_BANG_MAU, NV = 15, NB = 15;
 
   const rgbAt = (h, v, b) => {
@@ -19,7 +19,9 @@ const Mau = (() => {
   }
   const kc = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-  const MAC_DINH = D.ACNH_MAC_DINH.map(d => ({ rgb: d.rgb.slice(), pos: d.pos ? { ...d.pos } : null, lab: rgb2lab(...d.rgb) }));
+  // 14 bộ màu có sẵn trong game; bộ 1 (chỉ số 0) là bảng màu mặc định khi mở design trống mới.
+  const BO_MAU = D.ACNH_BO_MAU.map(bo => bo.map(d => ({ rgb: d.rgb.slice(), pos: d.pos ? { ...d.pos } : null, lab: rgb2lab(...d.rgb) })));
+  const MAC_DINH = BO_MAU[0];
 
   // Mỗi màu thanh trượt một lần, kèm mọi vị trí cho ra nó (đã sắp theo h, v, b tăng dần).
   const UNG_VIEN = [];
@@ -154,6 +156,6 @@ const Mau = (() => {
     return o.daChinhGame === true ? { nen: dich, dich: null } : { nen: xuatPhat[i].rgb.slice(), dich };
   }
 
-  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO, oMacDinh, datNac, mauHienThiO };
+  return { rgbAt, rgb2lab, kc, BO_MAU, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO, oMacDinh, datNac, mauHienThiO };
 })();
 if (typeof module !== 'undefined') module.exports = Mau;

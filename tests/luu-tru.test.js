@@ -11,7 +11,7 @@ const src = new Uint8ClampedArray(4096); src[11] = 200;
 const ttMau = {
   src, grid, done,
   o: Mau.MAC_DINH.map((d, i) => i === 3 ? { chinh: true, pos: { h: 2, v: 3, b: 4 }, daChinhGame: true } : { chinh: false, pos: d.pos ? { ...d.pos } : null }),
-  settings: { k: 12, fit: 'contain', dither: true, alpha: false, uuTien: false },
+  settings: { k: 12, fit: 'contain', dither: true, alpha: false, uuTien: false, bo: 5 }, boDung: 5,
   nums: false, guides: true, nganMo: false, daSua: true,
 };
 
@@ -47,4 +47,21 @@ test('daChinhGame không phải boolean thì coi như chưa chỉnh (không hỏ
   const tt = LuuTru.doc(raw);
   assert.ok(tt);
   assert.strictEqual('daChinhGame' in tt.o[3], false);
+});
+
+test('thiếu boDung / bo → bộ 1, tự chọn (Review Focus 1); giá trị sai → mặc định', () => {
+  const d = JSON.parse(LuuTru.ghi(ttMau)); delete d.boDung; delete d.settings.bo;
+  const tt = LuuTru.doc(JSON.stringify(d));
+  assert.strictEqual(tt.boDung, 0);
+  assert.strictEqual(tt.settings.bo, 'auto');
+  d.boDung = 99; d.settings.bo = 'x';
+  const tt2 = LuuTru.doc(JSON.stringify(d));
+  assert.strictEqual(tt2.boDung, 0);
+  assert.strictEqual(tt2.settings.bo, 'auto');
+});
+test('chuyenV1 → boDung 0, bo auto', () => {
+  const v1 = { src: b64(4096), pal: [{ h: 0, v: 12, b: 14 }], grid: Array(1024).fill(0), done: b64(1024), settings: {}, nums: true, guides: true };
+  const tt = LuuTru.chuyenV1(JSON.stringify(v1));
+  assert.strictEqual(tt.boDung, 0);
+  assert.strictEqual(tt.settings.bo, 'auto');
 });
