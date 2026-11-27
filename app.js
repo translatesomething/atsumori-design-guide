@@ -14,22 +14,25 @@ const NHAN = {
 /* ---------- Trạng thái ---------- */
 const S = {
   img: null, src: null, o: null, grid: null, done: null,
-  settings: { k: 15, fit: 'cover', dither: false, alpha: true, uuTien: true },
+  settings: { k: 15, fit: 'cover', dither: false, alpha: true, uuTien: true, bo: 'auto' },
   mode: 'mark', nums: true, guides: true, nganMo: true,
+  boDung: 0,    // bộ màu xuất phát đã dùng để tạo bản vẽ (0..13)
+  dsBo: null,   // kết quả thử 14 bộ của lần tạo gần nhất (không lưu)
   daSua: false, // đã sửa ô màu hoặc ô lưới bằng tay (tạo lại sẽ mất, nên phải hỏi trước)
   hi: -1,    // ô đang lọc trên lưới (-1: không lọc)
   sel: 0,    // ô dùng để tô ở chế độ Sửa ô (-1: trong suốt)
   chon: 0,   // ô đang xem ở hàng màu / ngăn thanh trượt
   hover: -1,
 };
-const mauO = i => Mau.mauCuaO(S.o[i], i);
+const XP = () => Mau.BO_MAU[S.boDung]; // bộ màu xuất phát đang dùng
+const mauO = i => Mau.mauCuaO(S.o[i], i, XP());
 function demO() { const t = new Array(15).fill(0); if (S.grid) for (const g of S.grid) if (g >= 0) t[g]++; return t; }
 
 function save() {
   if (!S.grid || DEMO) return;
   try {
     localStorage.setItem(LuuTru.KEY, LuuTru.ghi({ src: S.src, o: S.o, grid: S.grid, done: S.done,
-      settings: S.settings, nums: S.nums, guides: S.guides, nganMo: S.nganMo, daSua: S.daSua }));
+      settings: S.settings, nums: S.nums, guides: S.guides, nganMo: S.nganMo, daSua: S.daSua, boDung: S.boDung }));
   } catch (e) {}
 }
 function load() {
@@ -40,7 +43,7 @@ function load() {
     if (!tt) { tt = LuuTru.chuyenV1(localStorage.getItem(LuuTru.KEY_V1)); if (tt) localStorage.setItem(LuuTru.KEY, LuuTru.ghi(tt)); }
   } catch (e) { tt = null; }
   if (!tt) return false;
-  Object.assign(S, { src: tt.src, o: tt.o, grid: tt.grid, done: tt.done, settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: tt.daSua });
+  Object.assign(S, { src: tt.src, o: tt.o, grid: tt.grid, done: tt.done, settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: tt.daSua, boDung: tt.boDung });
   return true;
 }
 
@@ -48,7 +51,9 @@ function load() {
 function generate() {
   if (S.img) S.src = XuLyAnh.sampleImage(S.img, S.settings.fit);
   if (!S.src) return;
-  const { o, grid } = XuLyAnh.taoBanVe(S.src, S.settings);
+  const { tot, ds } = XuLyAnh.chonBo(S.src, S.settings);
+  S.dsBo = ds; S.boDung = S.settings.bo === 'auto' ? tot : S.settings.bo;
+  const { o, grid } = ds[S.boDung].banVe;
   S.o = o; S.grid = grid; S.done = new Uint8Array(N * N); S.hi = -1; S.sel = 0; S.daSua = false;
   const t = demO(); S.chon = t.indexOf(Math.max(...t));
   setPending(false); renderAll(); save();
@@ -197,7 +202,7 @@ function renderRow() {
   const dangChon = S.mode === 'paint' ? S.sel : S.chon;
   S.o.forEach((o, i) => {
     // Hàng ô màu hiện màu ô đang có trong game (theo tiến trình chỉnh), không phải màu đích.
-    const { nen, dich } = Mau.mauHienThiO(o, i, t[i]), tt = Mau.trangThaiO(o, t[i]);
+    const { nen, dich } = Mau.mauHienThiO(o, i, t[i], XP()), tt = Mau.trangThaiO(o, t[i]);
     const daChinh = tt === 'can-chinh' && o.daChinhGame === true;
     const dai = NHAN[tt][0], ngan = daChinh ? '✓' : NHAN[tt][1];
     const b = document.createElement('button');
@@ -232,7 +237,8 @@ function renderSummary() {
     : con === 0 ? 'Đã chỉnh đủ màu'
     : `Còn <b>${con}/${n}</b> ô cần chỉnh trong game`;
   const max = Math.max(...t);
-  el.innerHTML = max > 0 ? `${dau} · Màu nhiều ô nhất: <b>số ${t.indexOf(max) + 1}</b>, đổ màu này trước` : dau;
+  const bo = S.boDung > 0 ? `Chọn <b>bộ màu số ${S.boDung + 1}</b> trong game · ` : 'Dùng bảng màu mặc định · ';
+  el.innerHTML = bo + (max > 0 ? `${dau} · Màu nhiều ô nhất: <b>số ${t.indexOf(max) + 1}</b>, đổ màu này trước` : dau);
 }
 /* ---------- Ngăn thanh trượt (giống cách thanh trượt trong game hoạt động) ---------- */
 // Thanh Hue trong game là cầu vồng cố định (màu lấy từ ảnh chụp game).
@@ -247,7 +253,7 @@ function datO(oi, o) {
   S.o[oi] = o; S.daSua = true;
   renderPalette(); reqDraw(); drawPreviewOut(); save();
 }
-const chinhNac = (oi, k, val) => datO(oi, Mau.datNac(S.o[oi], oi, k, val));
+const chinhNac = (oi, k, val) => datO(oi, Mau.datNac(S.o[oi], oi, k, val, XP()));
 function renderDrawer() {
   const el = $('#ngan');
   const i = S.chon;
@@ -269,10 +275,10 @@ function renderDrawer() {
       }).join('');
     }
     if (!o.chinh) {
-      html += `<p class="ghi-chu">Để nguyên màu mặc định, không cần chỉnh${o.pos ? '' : ' (màu đen này không có trên thanh trượt).'}</p>`;
+      html += `<p class="ghi-chu">Để nguyên màu ban đầu, không cần chỉnh${o.pos ? '' : ' (màu đen này không có trên thanh trượt).'}</p>`;
       if (!o.pos) html += `<button type="button" class="linkbtn" data-act="chinh-den">Chỉnh màu ô này</button>`;
     } else {
-      html += `<p class="ghi-chu"><button type="button" class="linkbtn" data-act="ve-mac-dinh">Về màu mặc định của ô ${i + 1}</button></p>`;
+      html += `<p class="ghi-chu"><button type="button" class="linkbtn" data-act="ve-mac-dinh">Về màu ban đầu của ô ${i + 1}</button></p>`;
     }
   }
   html += `<div class="thong-tin"><span>Ô ${i + 1} · ${NHAN[tt][0]} · ${t[i]} ô, đã tô ${d}</span>
@@ -297,7 +303,7 @@ function renderDrawer() {
   };
   act('gon').onclick = () => { S.nganMo = !S.nganMo; save(); renderDrawer(); };
   if (act('chinh-den')) act('chinh-den').onclick = () => datO(i, { chinh: true, pos: { h: 0, v: 0, b: 0 } });
-  if (act('ve-mac-dinh')) act('ve-mac-dinh').onclick = () => datO(i, Mau.oMacDinh(i));
+  if (act('ve-mac-dinh')) act('ve-mac-dinh').onclick = () => datO(i, Mau.oMacDinh(i, XP()));
 }
 
 function renderPalette() { renderRow(); renderSummary(); renderDrawer(); }
@@ -328,8 +334,18 @@ function setMode(m) {
   cv.style.cursor = m === 'view' ? 'default' : 'crosshair';
   renderPalette();
 }
+// Ô chọn bộ màu xuất phát: kèm số ô cần chỉnh của từng bộ khi đã thử (S.dsBo).
+function renderBoMau() {
+  const sel = $('#bo-mau'), ds = S.dsBo;
+  const so = b => ds ? ` · chỉnh ${ds[b].soCanChinh} ô` : '';
+  let html = `<option value="auto">Tự chọn (ít phải chỉnh nhất)</option>`;
+  for (let b = 0; b < 14; b++) html += `<option value="${b}">Bộ ${b + 1}${b === 0 ? ' (mặc định)' : ''}${so(b)}</option>`;
+  sel.innerHTML = html;
+  sel.value = String(S.settings.bo);
+}
 function syncSettingsUI() {
   $('#k').value = S.settings.k; $('#kOut').textContent = S.settings.k;
+  renderBoMau();
   $('#fit').value = S.settings.fit; $('#dither').checked = S.settings.dither; $('#alpha').checked = S.settings.alpha;
   $('#uu-tien').checked = S.settings.uuTien;
   $('#nums').checked = S.nums; $('#guides').checked = S.guides;
@@ -356,6 +372,7 @@ $('#k').addEventListener('change', e => { S.settings.k = +e.target.value; settin
 $('#fit').addEventListener('change', e => { S.settings.fit = e.target.value; settingsChanged(); });
 $('#dither').addEventListener('change', e => { S.settings.dither = e.target.checked; settingsChanged(); });
 $('#alpha').addEventListener('change', e => { S.settings.alpha = e.target.checked; settingsChanged(); });
+$('#bo-mau').addEventListener('change', e => { const v = e.target.value; S.settings.bo = v === 'auto' ? 'auto' : +v; settingsChanged(); });
 $('#uu-tien').addEventListener('change', e => { S.settings.uuTien = e.target.checked; settingsChanged(); });
 $('#apply').onclick = () => { lastFit = S.settings.fit; generate(); };
 $('#nums').addEventListener('change', e => { S.nums = e.target.checked; save(); reqDraw(); });
