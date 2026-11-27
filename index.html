@@ -42,7 +42,11 @@
           <option value="contain">Giữ toàn bộ ảnh</option>
         </select>
       </div>
-      <label class="check"><input type="checkbox" id="uu-tien" checked> Ưu tiên màu mặc định (ít phải chỉnh màu hơn)</label>
+      <div class="row">
+        <label for="bo-mau">Bộ màu xuất phát</label>
+        <select id="bo-mau"><option value="auto">Tự chọn (ít phải chỉnh nhất)</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="uu-tien" checked> Ưu tiên màu có sẵn của bộ (ít phải chỉnh màu hơn)</label>
       <label class="check"><input type="checkbox" id="dither"> Hòa trộn điểm màu <span class="hint">(mịn hơn, nhưng khó tô hơn)</span></label>
       <label class="check"><input type="checkbox" id="alpha" checked> Giữ vùng trong suốt</label>
       <div class="row"><button class="apply" id="apply" type="button">Áp dụng và tạo lại bản vẽ</button><span class="hint" id="applyHint"></span></div>
@@ -90,7 +94,7 @@
       <div class="panel" id="huong-dan">
         <h2>Cách tô trong game</h2>
         <ol class="steps">
-          <li>Mở một design trống mới để hàng màu là bảng màu mặc định.</li>
+          <li>Mở một design trống mới. Nếu dòng tóm tắt ghi "Chọn bộ màu số N", vào danh sách bộ màu và chọn hàng thứ N (không tính hàng trên cùng là bảng màu đang dùng).</li>
           <li>Ô có chấm màu nhỏ ở góc là ô cần chỉnh (chấm là màu cần đổi thành). Bấm ô đó, chỉnh trong game theo thanh trượt trên trang, rồi bấm "Đã chỉnh trong game".</li>
           <li>Đổ nền bằng màu chiếm nhiều ô nhất (xem dòng tóm tắt).</li>
           <li>Tô theo số trên lưới và đánh dấu trên trang khi xong.</li>

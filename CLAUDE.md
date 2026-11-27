@@ -52,7 +52,9 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
   Đã đối chiếu 30 màu với ảnh chụp game: khớp ±2.
 - Hue 1 là đỏ. Kênh màu tối đa 230 (không có trắng `#FFFFFF`; xám sáng nhất `#E6E6E6`).
   Nhiều vị trí trùng màu (5.837 màu khác nhau); khi hiện, chọn vị trí gần vị trí mặc định của ô nhất.
-- Bảng màu mặc định khi mở design trống mới (15 ô) nằm trong `bang-mau.js` (`ACNH_MAC_DINH`).
+- **14 bộ màu có sẵn** (`data/bo-mau-co-san.json` → `ACNH_BO_MAU`, `Mau.BO_MAU`), đo từ ảnh chụp game. Bộ 1 = hàng ngay dưới bảng màu đang dùng
+  = bảng màu mặc định khi mở design trống mới (`ACNH_MAC_DINH`). Chọn một hàng trong game thì thay cả 15 ô.
+  Design trống mới được phủ sẵn bằng màu ô 13.
   Ô 15 là đen tuyệt đối `#000000`, **không có trên thanh trượt**: chỉ dùng được khi để nguyên ô đó.
   Vị trí thanh trượt của ô 1–7, 11, 12 lấy từ ảnh chụp, cần chủ dự án xác nhận trong game.
 
@@ -60,7 +62,8 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 - Màu mặc định (hoặc trùng màu mặc định) → đúng ô của nó, không cần chỉnh.
 - Màu còn lại → ô trống sao cho tổng số nấc phải kéo nhỏ nhất (Hungarian); ô 15 chỉ dùng khi hết ô khác.
 - Mỗi ô: `{chinh, pos}`. Trạng thái: "Cần chỉnh" / "Dùng ngay" / "Không dùng, để nguyên".
-- "Bảng màu xuất phát" là tham số (`xuatPhat`, mặc định `Mau.MAC_DINH`) để sau thêm 14 bộ màu có sẵn.
+- "Bộ màu xuất phát" (`xuatPhat`): `XuLyAnh.chonBo` thử cả 14 bộ, chọn bộ ít ô cần chỉnh nhất (rồi ít nấc nhất, rồi số bộ nhỏ).
+  Tùy chọn `settings.bo` = `'auto'` hoặc 0..13; bộ đã dùng lưu ở `boDung` (dữ liệu cũ = 0). `app.js` dùng `XP()` cho mọi chỗ cần bộ xuất phát.
 
 ### Tính năng UI
 - Hàng 15 ô màu + ô trong suốt ở trên lưới, hiện **màu ô đang có trong game** (`Mau.mauHienThiO`):
@@ -76,7 +79,7 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 - `index.html?demo`: chạy ảnh mẫu, không đụng localStorage (dùng cho kiểm tra headless).
 
 ## Việc tiếp theo (theo thứ tự ưu tiên đề xuất)
-1. 14 bộ màu có sẵn của game: thử từng bộ làm bảng màu xuất phát, chọn bộ phải chỉnh ít ô nhất (cần ảnh chụp đủ 14 hàng).
+1. Mẹo nền: design trống mới phủ sẵn màu ô 13 → nếu đặt màu nền của ảnh vào ô 13 thì khỏi phải đổ nền.
 2. Design nhiều ô ghép (2×2, 3×3...) cho tranh lớn.
 3. Mẫu Pro Design cho quần áo (nhiều ô: trước, sau, tay trái, tay phải...). Cần xác định chính xác vùng của từng ô.
 4. Chế độ hướng dẫn từng bước ("đang tô màu 3, còn 42 ô"); gợi ý "bấm ← 2 nấc" từ vị trí mặc định.

@@ -14,6 +14,12 @@ function chayKichBan(d, w) {
   const S = w.__trangThai, kq = {};
   const nac = (k, i) => d.querySelector(`#ngan .thanh[data-k="${k}"] .nac[data-i="${i}"]`);
   const thu = (ten, fn) => { try { kq[ten] = !!fn(); } catch (e) { kq[ten] = 'lỗi: ' + e.message; } };
+  // Bộ màu xuất phát (chạy trước, ở chế độ tự chọn), rồi chuyển về bộ 1 cho các kịch bản cũ.
+  const chonSelect = (id, v) => { const s = d.getElementById(id); s.value = String(v); s.dispatchEvent(new w.Event('change')); };
+  thu('tom-tat-co-bo-mau', () => /^(Chọn bộ màu số |Dùng bảng màu mặc định)/.test(d.getElementById('tom-tat').textContent));
+  thu('option-co-so-o', () => d.querySelector('#bo-mau option[value="0"]').textContent.includes('chỉnh'));
+  thu('chon-bo-thu-cong', () => { chonSelect('bo-mau', 13); return S.boDung === 13; });
+  chonSelect('bo-mau', 0); d.querySelector('#hang-mau .o-mau[data-o="0"]').click();
   thu('o1-ban-dau-khong-can-chinh', () => S.chon === 0 && S.o[0].chinh === false && S.o[0].pos.h === 0);
   thu('bam-nac-dang-chon-khong-doi', () => { nac('h', 0).click(); return S.o[0].chinh === false; });
   thu('keo-ve-mac-dinh-het-can-chinh', () => {
@@ -49,7 +55,7 @@ function chayKichBan(d, w) {
     nac('h', khac).click();
     return !S.o[j].daChinhGame;
   });
-  thu('tom-tat-dem-con-lai', () => d.getElementById('tom-tat').textContent.startsWith('Còn '));
+  thu('tom-tat-dem-con-lai', () => /^Dùng bảng màu mặc định · Còn \d+\/\d+ ô cần chỉnh trong game/.test(d.getElementById('tom-tat').textContent));
   thu('huong-dan-giai-thich-cham-va-nut', () => {
     const t = d.getElementById('huong-dan').textContent;
     return t.includes('chấm') && t.includes('Đã chỉnh trong game');
@@ -60,6 +66,14 @@ function chayKichBan(d, w) {
     const k = d.getElementById('k'); k.value = 10; k.dispatchEvent(new w.Event('change'));
     const ok = d.getElementById('apply').classList.contains('show') && S.o[j].daChinhGame === true;
     d.getElementById('apply').click(); // tạo lại để kịch bản sau bắt đầu sạch
+    return ok;
+  });
+  thu('doi-bo-khi-co-tien-do-thi-hoi', () => {
+    const i = S.grid.findIndex(g => g >= 0); S.done[i] = 1;
+    chonSelect('bo-mau', 5);
+    const ok = d.getElementById('apply').classList.contains('show') && S.boDung === 0;
+    chonSelect('bo-mau', 0); d.getElementById('apply').click(); // dọn: về bộ 1, tạo lại
+    d.querySelector('#hang-mau .o-mau[data-o="0"]').click();
     return ok;
   });
   thu('doi-tuy-chon-giu-chinh-sua', () => {
