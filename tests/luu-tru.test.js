@@ -12,7 +12,7 @@ const ttMau = {
   src, grid, done,
   o: Mau.MAC_DINH.map((d, i) => i === 3 ? { chinh: true, pos: { h: 2, v: 3, b: 4 } } : { chinh: false, pos: d.pos ? { ...d.pos } : null }),
   settings: { k: 12, fit: 'contain', dither: true, alpha: false, uuTien: false },
-  nums: false, guides: true, nganMo: false,
+  nums: false, guides: true, nganMo: false, daSua: true,
 };
 
 test('ghi rồi đọc lại ra cùng trạng thái', () => assert.deepStrictEqual(LuuTru.doc(LuuTru.ghi(ttMau)), ttMau));
@@ -37,6 +37,7 @@ test('chuyển từ v1', () => {
   assert.strictEqual(tt.settings.uuTien, true);
   assert.strictEqual(tt.guides, false);
   assert.strictEqual(tt.nganMo, true);
+  assert.strictEqual(tt.daSua, false);
   assert.strictEqual(LuuTru.chuyenV1('{"pal":[]}'), null);
   assert.strictEqual(LuuTru.chuyenV1(null), null);
 });

@@ -7,7 +7,8 @@ const args = process.argv.slice(2), iRong = args.indexOf('--rong');
 const rong = iRong >= 0 ? +args[iRong + 1] : 1280;
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 // Nạp trang qua khung có bề rộng đúng `rong` (Chrome headless không thu cửa sổ dưới ~500 px).
-const trang = url.pathToFileURL(path.join(__dirname, 'khung-kiem-tra.html')).href + '?rong=' + rong;
+const tuongTac = args.includes('--tuong-tac');
+const trang = url.pathToFileURL(path.join(__dirname, 'khung-kiem-tra.html')).href + '?rong=' + rong + (tuongTac ? '&tuong-tac=1' : '');
 
 const r = spawnSync(chrome, [
   '--headless=new', '--disable-gpu', '--no-first-run', '--virtual-time-budget=5000', '--allow-file-access-from-files',
@@ -29,6 +30,10 @@ if (kt) {
   if (kt.soO !== 16) loi.push(`soO = ${kt.soO}, cần 16`);
   if (kt.scrollW > kt.clientW) loi.push(`cuộn ngang ở bề rộng ${rong}: scrollW ${kt.scrollW} > clientW ${kt.clientW}`);
   if (kt.soNac !== 60) loi.push(`soNac = ${kt.soNac}, cần 60 (ngăn thanh trượt của ô 1: 30 + 15 + 15 nấc)`);
+  if (tuongTac) {
+    if (!kt.tuongTac) loi.push('không chạy được kịch bản tương tác' + (kt.loi ? ': ' + kt.loi : ''));
+    else for (const [ten, ok] of Object.entries(kt.tuongTac)) if (ok !== true) loi.push(`kịch bản ${ten}: ${ok}`);
+  }
 }
 
 if (loi.length) { console.error('FAIL\n- ' + loi.join('\n- ')); process.exit(1); }

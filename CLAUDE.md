@@ -34,6 +34,7 @@ Các file logic dùng được cả trên trình duyệt (biến toàn cục) v�
 ### Lệnh
 - `node --test tests/`: test logic
 - `node tools/kiem-tra-trang.js` và `node tools/kiem-tra-trang.js --rong 360`: kiểm tra trang
+- `node tools/kiem-tra-trang.js --tuong-tac`: chạy các kịch bản bấm thử (định nghĩa trong `tools/khung-kiem-tra.html`)
 - `node tools/tao-bang-mau.js`: sinh lại bảng màu
 
 ### Pipeline xử lý ảnh

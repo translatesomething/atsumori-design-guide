@@ -1,16 +1,51 @@
 <!doctype html>
 <!-- Dùng bởi tools/kiem-tra-trang.js: nhúng index.html?demo vào khung có bề rộng cho trước
-     (Chrome headless không thu cửa sổ nhỏ hơn ~500 px). Ví dụ: khung-kiem-tra.html?rong=360 -->
+     (Chrome headless không thu cửa sổ nhỏ hơn ~500 px). Ví dụ: khung-kiem-tra.html?rong=360
+     Thêm &tuong-tac=1 để chạy các kịch bản bấm thử (cần trang ở chế độ demo, có window.__trangThai). -->
 <html><head><meta charset="utf-8"><style>body{margin:0}iframe{border:0;height:900px}</style></head>
 <body>
 <iframe id="f"></iframe>
 <script>
-const rong = +(new URLSearchParams(location.search).get('rong') || 1280), f = document.getElementById('f');
+const q = new URLSearchParams(location.search), rong = +(q.get('rong') || 1280), f = document.getElementById('f');
 f.style.width = rong + 'px';
+
+// Mỗi kịch bản trả về true nếu đạt. Chạy theo thứ tự; kịch bản sau dựa trên trạng thái kịch bản trước để lại.
+function chayKichBan(d, w) {
+  const S = w.__trangThai, kq = {};
+  const nac = (k, i) => d.querySelector(`#ngan .thanh[data-k="${k}"] .nac[data-i="${i}"]`);
+  const thu = (ten, fn) => { try { kq[ten] = !!fn(); } catch (e) { kq[ten] = 'lỗi: ' + e.message; } };
+  thu('o1-ban-dau-khong-can-chinh', () => S.chon === 0 && S.o[0].chinh === false && S.o[0].pos.h === 0);
+  thu('bam-nac-dang-chon-khong-doi', () => { nac('h', 0).click(); return S.o[0].chinh === false; });
+  thu('keo-ve-mac-dinh-het-can-chinh', () => {
+    nac('h', 5).click(); const a = S.o[0].chinh === true;
+    nac('h', 0).click(); return a && S.o[0].chinh === false;
+  });
+  thu('nut-ve-mac-dinh', () => {
+    nac('h', 5).click();
+    const nut = d.querySelector('#ngan [data-act="ve-mac-dinh"]'); if (!nut) return false;
+    nut.click(); return S.o[0].chinh === false && S.o[0].pos.h === 0;
+  });
+  thu('vao-sua-o-thi-tat-loc', () => {
+    d.querySelector('#hang-mau .o-mau[data-o="2"]').click(); const a = S.hi === 2;
+    d.querySelector('.seg button[data-mode="paint"]').click(); const b = S.hi === -1;
+    d.querySelector('.seg button[data-mode="mark"]').click(); return a && b;
+  });
+  thu('doi-tuy-chon-giu-chinh-sua', () => {
+    d.querySelector('#hang-mau .o-mau[data-o="0"]').click();
+    nac('h', 3).click();
+    const cb = d.getElementById('dither'); cb.checked = true; cb.dispatchEvent(new w.Event('change'));
+    return d.getElementById('apply').classList.contains('show') && S.o[0].chinh === true && S.o[0].pos.h === 3;
+  });
+  return kq;
+}
+
 f.onload = () => {
   const lay = () => {
     let kt = null;
-    try { kt = f.contentDocument.body.dataset.kiemTra; } catch (e) { kt = JSON.stringify({ loi: String(e) }); }
+    try {
+      kt = f.contentDocument.body.dataset.kiemTra;
+      if (kt && q.get('tuong-tac')) { const o = JSON.parse(kt); o.tuongTac = chayKichBan(f.contentDocument, f.contentWindow); kt = JSON.stringify(o); }
+    } catch (e) { kt = JSON.stringify({ loi: String(e) }); }
     if (kt) document.body.dataset.kiemTra = kt; else setTimeout(lay, 100);
   };
   lay();
