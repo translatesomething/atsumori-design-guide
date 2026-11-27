@@ -41,7 +41,6 @@ function load() {
   let st = null;
   try {
     st = Store.parse(localStorage.getItem(Store.KEY));
-    if (!st) { st = Store.migrateV1(localStorage.getItem(Store.KEY_V1)); if (st) localStorage.setItem(Store.KEY, Store.serialize(st)); }
   } catch (e) { st = null; }
   if (!st) return false;
   Object.assign(S, { src: st.src, slots: st.slots, grid: st.grid, done: st.done, settings: st.settings, nums: st.nums,
