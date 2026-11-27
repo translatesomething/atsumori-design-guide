@@ -16,6 +16,7 @@ const S = {
   img: null, src: null, o: null, grid: null, done: null,
   settings: { k: 15, fit: 'cover', dither: false, alpha: true, uuTien: true },
   mode: 'mark', nums: true, guides: true, nganMo: true,
+  daSua: false, // đã sửa ô màu hoặc ô lưới bằng tay (tạo lại sẽ mất, nên phải hỏi trước)
   hi: -1,    // ô đang lọc trên lưới (-1: không lọc)
   sel: 0,    // ô dùng để tô ở chế độ Sửa ô (-1: trong suốt)
   chon: 0,   // ô đang xem ở hàng màu / ngăn thanh trượt
@@ -28,7 +29,7 @@ function save() {
   if (!S.grid || DEMO) return;
   try {
     localStorage.setItem(LuuTru.KEY, LuuTru.ghi({ src: S.src, o: S.o, grid: S.grid, done: S.done,
-      settings: S.settings, nums: S.nums, guides: S.guides, nganMo: S.nganMo }));
+      settings: S.settings, nums: S.nums, guides: S.guides, nganMo: S.nganMo, daSua: S.daSua }));
   } catch (e) {}
 }
 function load() {
@@ -39,7 +40,7 @@ function load() {
     if (!tt) { tt = LuuTru.chuyenV1(localStorage.getItem(LuuTru.KEY_V1)); if (tt) localStorage.setItem(LuuTru.KEY, LuuTru.ghi(tt)); }
   } catch (e) { tt = null; }
   if (!tt) return false;
-  Object.assign(S, { src: tt.src, o: tt.o, grid: tt.grid, done: tt.done, settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo });
+  Object.assign(S, { src: tt.src, o: tt.o, grid: tt.grid, done: tt.done, settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: tt.daSua });
   return true;
 }
 
@@ -48,7 +49,7 @@ function generate() {
   if (S.img) S.src = XuLyAnh.sampleImage(S.img, S.settings.fit);
   if (!S.src) return;
   const { o, grid } = XuLyAnh.taoBanVe(S.src, S.settings);
-  S.o = o; S.grid = grid; S.done = new Uint8Array(N * N); S.hi = -1; S.sel = 0;
+  S.o = o; S.grid = grid; S.done = new Uint8Array(N * N); S.hi = -1; S.sel = 0; S.daSua = false;
   const t = demO(); S.chon = t.indexOf(Math.max(...t));
   setPending(false); renderAll(); save();
 }
@@ -58,11 +59,11 @@ function settingsChanged() {
   syncSettingsUI();
   if (!S.src) return;
   if (S.settings.fit !== lastFit && !S.img) $('#applyHint').textContent = 'Chọn lại ảnh để đổi khung.';
-  if (doneCount() > 0) setPending(true); else generate();
+  if (doneCount() > 0 || S.daSua) setPending(true); else generate();
 }
 function setPending(on) {
   $('#apply').classList.toggle('show', on);
-  $('#applyHint').textContent = on ? 'Tạo lại sẽ xóa tiến độ đã đánh dấu.' : '';
+  $('#applyHint').textContent = on ? 'Tạo lại sẽ xóa tiến độ đã đánh dấu và các ô đã sửa.' : '';
 }
 function loadFile(file) {
   if (!file || !file.type.startsWith('image/')) { $('#status').textContent = 'Tệp này không phải ảnh. Hãy chọn tệp PNG, JPG, GIF hoặc WebP.'; return; }
@@ -156,7 +157,7 @@ function applyCell(i) {
     if (S.hi >= 0 && S.grid[i] !== S.hi) return;
     S.done[i] = drag.val;
   } else if (S.mode === 'paint') {
-    if (S.grid[i] !== S.sel) { S.grid[i] = S.sel; S.done[i] = 0; }
+    if (S.grid[i] !== S.sel) { S.grid[i] = S.sel; S.done[i] = 0; S.daSua = true; }
   }
 }
 function statusFor(i) {
@@ -232,11 +233,12 @@ function mauNac(k, i, p) {
   if (k === 'h') return HUE_BAR[i];
   return css(k === 'v' ? Mau.rgbAt(p.h, i, p.b) : Mau.rgbAt(p.h, p.v, i));
 }
-function chinhNac(oi, k, val) {
-  const p = { ...S.o[oi].pos }; p[k] = val;
-  S.o[oi] = { chinh: true, pos: p };
+function datO(oi, o) {
+  if (o === S.o[oi]) return;
+  S.o[oi] = o; S.daSua = true;
   renderPalette(); reqDraw(); drawPreviewOut(); save();
 }
+const chinhNac = (oi, k, val) => datO(oi, Mau.datNac(S.o[oi], oi, k, val));
 function renderDrawer() {
   const el = $('#ngan');
   const i = S.chon;
@@ -260,6 +262,8 @@ function renderDrawer() {
     if (!o.chinh) {
       html += `<p class="ghi-chu">Để nguyên màu mặc định, không cần chỉnh${o.pos ? '' : ' (màu đen này không có trên thanh trượt).'}</p>`;
       if (!o.pos) html += `<button type="button" class="linkbtn" data-act="chinh-den">Chỉnh màu ô này</button>`;
+    } else {
+      html += `<p class="ghi-chu"><button type="button" class="linkbtn" data-act="ve-mac-dinh">Về màu mặc định của ô ${i + 1}</button></p>`;
     }
   }
   html += `<div class="thong-tin"><span>Ô ${i + 1} · ${NHAN[tt][0]} · ${t[i]} ô, đã tô ${d}</span>
@@ -276,7 +280,8 @@ function renderDrawer() {
     save(); renderPalette(); updateProgress(); reqDraw();
   };
   act('gon').onclick = () => { S.nganMo = !S.nganMo; save(); renderDrawer(); };
-  if (act('chinh-den')) act('chinh-den').onclick = () => { S.o[i] = { chinh: true, pos: { h: 0, v: 0, b: 0 } }; renderPalette(); reqDraw(); drawPreviewOut(); save(); };
+  if (act('chinh-den')) act('chinh-den').onclick = () => datO(i, { chinh: true, pos: { h: 0, v: 0, b: 0 } });
+  if (act('ve-mac-dinh')) act('ve-mac-dinh').onclick = () => datO(i, Mau.oMacDinh(i));
 }
 
 function renderPalette() { renderRow(); renderSummary(); renderDrawer(); }
@@ -301,6 +306,7 @@ function drawPreviewOut() {
 }
 function setMode(m) {
   S.mode = m;
+  if (m === 'paint') S.hi = -1; // ở Sửa ô, hàng màu dùng để chọn màu tô, không còn lọc lưới
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   cv.style.touchAction = m === 'view' ? 'pan-y pinch-zoom' : 'none';
   cv.style.cursor = m === 'view' ? 'default' : 'crosshair';
@@ -348,6 +354,7 @@ if (load()) lastFit = S.settings.fit;
 renderAll();
 
 if (DEMO) {
+  window.__trangThai = S; // cho tools/khung-kiem-tra.html đọc trạng thái khi chạy kịch bản
   demoImage();
   S.chon = 0; renderPalette();
   document.body.dataset.kiemTra = JSON.stringify({

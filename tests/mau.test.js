@@ -96,3 +96,20 @@ test('mauCuaO', () => {
   assert.deepStrictEqual(Mau.mauCuaO({ chinh: false, pos: null }, 14), [0, 0, 0]);
   assert.deepStrictEqual(Mau.mauCuaO({ chinh: true, pos: { h: 0, v: 14, b: 14 } }, 3), [230, 6, 6]);
 });
+
+// ---- Final review: chỉnh nấc ----
+test('datNac: bấm đúng nấc đang chọn không đổi gì', () => {
+  const o = { chinh: false, pos: { h: 0, v: 0, b: 14 } };
+  assert.strictEqual(Mau.datNac(o, 12, 'b', 14), o);
+});
+test('datNac: kéo đi rồi kéo về đúng vị trí mặc định thì hết "cần chỉnh"', () => {
+  const o1 = Mau.datNac({ chinh: false, pos: { h: 0, v: 0, b: 14 } }, 12, 'b', 10);
+  assert.deepStrictEqual(o1, { chinh: true, pos: { h: 0, v: 0, b: 10 } });
+  assert.deepStrictEqual(Mau.datNac(o1, 12, 'b', 14), { chinh: false, pos: { h: 0, v: 0, b: 14 } });
+});
+test('oMacDinh: trả về bản sao màu mặc định, ô 15 có pos null', () => {
+  const o = Mau.oMacDinh(0);
+  assert.deepStrictEqual(o, { chinh: false, pos: { h: 0, v: 12, b: 14 } });
+  o.pos.h = 9; assert.strictEqual(Mau.MAC_DINH[0].pos.h, 0);
+  assert.deepStrictEqual(Mau.oMacDinh(14), { chinh: false, pos: null });
+});

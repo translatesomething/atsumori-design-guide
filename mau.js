@@ -133,9 +133,20 @@ const Mau = (() => {
     return { o, oCuaMau };
   }
 
+  const cungViTri = (a, b) => !!a && !!b && a.h === b.h && a.v === b.v && a.b === b.b;
+  // Ô i về đúng màu xuất phát (bản sao, không dùng chung object).
+  const oMacDinh = (i, xuatPhat = MAC_DINH) => ({ chinh: false, pos: xuatPhat[i].pos ? { ...xuatPhat[i].pos } : null });
+  // Đặt thanh k (h/v/b) của ô i về nấc val. Bấm lại nấc đang chọn thì không đổi;
+  // vị trí trùng vị trí xuất phát thì ô trở lại "không cần chỉnh".
+  function datNac(o, i, k, val, xuatPhat = MAC_DINH) {
+    if (o.pos && o.pos[k] === val) return o;
+    const pos = { ...(o.pos || { h: 0, v: 0, b: 0 }), [k]: val };
+    return { chinh: !cungViTri(pos, xuatPhat[i].pos), pos };
+  }
+
   const mauCuaO = (o, i, xuatPhat = MAC_DINH) => o.chinh ? rgbAt(o.pos.h, o.pos.v, o.pos.b) : xuatPhat[i].rgb.slice();
   const trangThaiO = (o, soO) => soO === 0 ? 'khong-dung' : o.chinh ? 'can-chinh' : 'dung-ngay';
 
-  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO };
+  return { rgbAt, rgb2lab, kc, MAC_DINH, UNG_VIEN, NGUONG_MAC_DINH, chonMau, soNac, viTriGanNhat, xepO, mauCuaO, trangThaiO, oMacDinh, datNac };
 })();
 if (typeof module !== 'undefined') module.exports = Mau;

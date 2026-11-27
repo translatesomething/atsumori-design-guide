@@ -21,7 +21,7 @@ const LuuTru = (() => {
     return JSON.stringify({
       v: 2, src: toB64(new Uint8Array(tt.src.buffer, tt.src.byteOffset, tt.src.byteLength)),
       o: tt.o, grid: Array.from(tt.grid), done: toB64(tt.done),
-      settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo,
+      settings: tt.settings, nums: tt.nums, guides: tt.guides, nganMo: tt.nganMo, daSua: !!tt.daSua,
     });
   }
 
@@ -36,7 +36,7 @@ const LuuTru = (() => {
       return {
         src, o: d.o.map(o => ({ chinh: o.chinh, pos: o.pos ? { h: o.pos.h, v: o.pos.v, b: o.pos.b } : null })),
         grid: Int16Array.from(d.grid), done, settings: caiDat(d.settings, true),
-        nums: d.nums !== false, guides: d.guides !== false, nganMo: d.nganMo !== false,
+        nums: d.nums !== false, guides: d.guides !== false, nganMo: d.nganMo !== false, daSua: d.daSua === true,
       };
     } catch (e) { return null; }
   }
@@ -58,7 +58,7 @@ const LuuTru = (() => {
       });
       return {
         src, o, grid: Int16Array.from(d.grid), done, settings: caiDat(d.settings, true),
-        nums: d.nums !== false, guides: d.guides !== false, nganMo: true,
+        nums: d.nums !== false, guides: d.guides !== false, nganMo: true, daSua: false,
       };
     } catch (e) { return null; }
   }
