@@ -196,13 +196,20 @@ function renderRow() {
   const t = demO();
   const dangChon = S.mode === 'paint' ? S.sel : S.chon;
   S.o.forEach((o, i) => {
-    const c = mauO(i), tt = Mau.trangThaiO(o, t[i]), [dai, ngan] = NHAN[tt];
+    // Hàng ô màu hiện màu ô đang có trong game (theo tiến trình chỉnh), không phải màu đích.
+    const { nen, dich } = Mau.mauHienThiO(o, i, t[i]), tt = Mau.trangThaiO(o, t[i]);
+    const daChinh = tt === 'can-chinh' && o.daChinhGame === true;
+    const dai = NHAN[tt][0], ngan = daChinh ? '✓' : NHAN[tt][1];
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'o-mau' + (dangChon === i ? ' chon' : '') + (S.mode !== 'paint' && S.hi >= 0 && S.hi !== i ? ' mo' : '');
     b.dataset.o = i; b.dataset.trangThai = tt;
-    b.style.background = css(c); b.style.color = luma(c) > 150 ? '#1b2a24' : '#fff';
-    b.innerHTML = `${i + 1}<span class="nhan" aria-hidden="true">${ngan}</span>`;
-    b.title = `Ô ${i + 1}: ${dai}${t[i] ? ` · ${t[i]} ô` : ''}`;
+    if (daChinh) b.dataset.daChinh = '1';
+    b.style.background = css(nen); b.style.color = luma(nen) > 150 ? '#1b2a24' : '#fff';
+    // Ô chưa chỉnh: chấm màu đích thay cho nhãn chữ (đứng đúng chỗ nhãn); các ô khác giữ nhãn.
+    b.innerHTML = `<span class="so">${i + 1}</span>` + (dich
+      ? `<span class="dich" style="background:${css(dich)}" aria-hidden="true"></span>`
+      : `<span class="nhan" aria-hidden="true">${ngan}</span>`);
+    b.title = `Ô ${i + 1}: ${dai}${tt === 'can-chinh' ? (daChinh ? ' · đã chỉnh trong game' : ' · chưa chỉnh trong game') : ''}${t[i] ? ` · ${t[i]} ô` : ''}`;
     b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-pressed', S.mode === 'paint' ? S.sel === i : S.hi === i);
     b.onclick = () => chooseColor(i);
@@ -219,11 +226,13 @@ function renderRow() {
 function renderSummary() {
   const el = $('#tom-tat');
   if (!S.grid) { el.textContent = ''; return; }
-  const t = demO(), can = S.o.filter((o, i) => Mau.trangThaiO(o, t[i]) === 'can-chinh').length;
+  const t = demO(), can = S.o.filter((o, i) => Mau.trangThaiO(o, t[i]) === 'can-chinh');
+  const con = can.filter(o => o.daChinhGame !== true).length, n = can.length;
+  const dau = n === 0 ? 'Không cần chỉnh màu nào'
+    : con === 0 ? 'Đã chỉnh đủ màu'
+    : `Còn <b>${con}/${n}</b> ô cần chỉnh trong game`;
   const max = Math.max(...t);
-  el.innerHTML = max > 0
-    ? `Cần chỉnh <b>${can}/15</b> ô · Màu nhiều ô nhất: <b>số ${t.indexOf(max) + 1}</b>, đổ màu này trước`
-    : `Cần chỉnh <b>${can}/15</b> ô`;
+  el.innerHTML = max > 0 ? `${dau} · Màu nhiều ô nhất: <b>số ${t.indexOf(max) + 1}</b>, đổ màu này trước` : dau;
 }
 /* ---------- Ngăn thanh trượt (giống cách thanh trượt trong game hoạt động) ---------- */
 // Thanh Hue trong game là cầu vồng cố định (màu lấy từ ảnh chụp game).
@@ -267,7 +276,8 @@ function renderDrawer() {
     }
   }
   html += `<div class="thong-tin"><span>Ô ${i + 1} · ${NHAN[tt][0]} · ${t[i]} ô, đã tô ${d}</span>
-    <span class="acts">${t[i] ? `<button type="button" data-act="xong">${xong ? 'Bỏ đánh dấu' : 'Xong cả màu'}</button>` : ''}
+    <span class="acts">${tt === 'can-chinh' ? `<button type="button" data-act="da-chinh-game">${o.daChinhGame === true ? 'Chưa chỉnh' : 'Đã chỉnh trong game'}</button>` : ''}
+    ${t[i] ? `<button type="button" data-act="xong">${xong ? 'Bỏ đánh dấu' : 'Xong cả màu'}</button>` : ''}
     <button type="button" data-act="gon">${S.nganMo ? 'Thu gọn' : 'Mở thanh trượt'}</button></span></div>`;
   el.innerHTML = html;
   el.querySelectorAll('.thanh').forEach(th => th.querySelectorAll('.nac').forEach(b => {
@@ -278,6 +288,12 @@ function renderDrawer() {
     const val = xong ? 0 : 1;
     for (let j = 0; j < N * N; j++) if (S.grid[j] === i) S.done[j] = val;
     save(); renderPalette(); updateProgress(); reqDraw();
+  };
+  if (act('da-chinh-game')) act('da-chinh-game').onclick = () => {
+    // Chỉ đánh dấu tiến trình trong game, không phải chỉnh sửa bản vẽ nên không đặt S.daSua.
+    const moi = { chinh: o.chinh, pos: o.pos };
+    if (o.daChinhGame !== true) moi.daChinhGame = true;
+    S.o[i] = moi; renderPalette(); save();
   };
   act('gon').onclick = () => { S.nganMo = !S.nganMo; save(); renderDrawer(); };
   if (act('chinh-den')) act('chinh-den').onclick = () => datO(i, { chinh: true, pos: { h: 0, v: 0, b: 0 } });
