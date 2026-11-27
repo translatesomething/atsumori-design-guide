@@ -1,9 +1,9 @@
 /* Bright, cute look: cream background, pastel-pink tray/panels, warm brown drawing frame, teal/brown pill buttons.
    Light mode only. --paper/--surface/--ink/--muted/--line/--soft are read by app.js when drawing the grid. */
 :root{
-  --paper:#F7F2E2; --surface:#FFFDF7; --ink:#5A4636; --muted:#9A8672; --line:#E8DCC3; --soft:#FBF5E8;
-  --pink:#FFD3DA; --pink-dark:#F6A5B4; --brown:#8D7B63; --brown-dark:#6F5F4B;
-  --teal:#13A99B; --teal-text:#0D8076; --mustard:#F2B630; --mustard-ink:#3A2A00;
+  --paper:#F7F2E2; --surface:#FFFDF7; --ink:#5A4636; --muted:#6E5A49; --line:#E8DCC3; --soft:#FBF5E8;
+  --pink:#FFD3DA; --pink-dark:#C9506D; --brown:#8D7B63; --brown-dark:#6F5F4B;
+  --teal:#0B7D72; --teal-text:#08665E; --mustard:#F2B630; --mustard-ink:#3A2A00;
   color-scheme:light;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -50,6 +50,7 @@ h2{font:700 20px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px;color:
 .slot.selected::before{content:"";position:absolute;left:20%;right:20%;bottom:-12px;height:4px;border-radius:4px;background:var(--teal)}
 .slot.dim{opacity:.35}
 
+.intro{margin:14px auto 0;text-align:center;max-width:720px;color:var(--muted);font-size:14px}
 .summary{margin:12px auto 10px;text-align:center;font-size:14px;color:var(--muted);min-height:1.2em;max-width:900px}
 .summary b{color:var(--ink)}
 
@@ -106,7 +107,8 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 #chart{display:block;width:100%}
 .empty{display:grid;place-items:center;text-align:center;min-height:360px;color:var(--muted);padding:24px}
 .empty p{max-width:40ch;margin:6px auto 0}
-.status{font-size:13px;color:#F4ECDD;min-height:1.5em;margin-top:8px;text-align:center}
+.status{font-size:13px;color:var(--ink);background:var(--surface);border-radius:999px;padding:2px 12px;margin:8px auto 0;width:fit-content;max-width:100%;text-align:center}
+.status:empty{display:none}
 
 /* Pink panel on the right */
 .panel{background:var(--pink);border-radius:30px;padding:18px;display:grid;gap:14px}
@@ -135,6 +137,10 @@ select{background:var(--soft);border:2px solid var(--line);border-radius:12px;pa
 .credits{margin-top:24px;font-size:12.5px;color:var(--muted);text-align:center}
 .credits a{color:var(--teal-text)}
 
+/* ---------- Medium-wide screens: tray gets its own row under the logo so the 16 slots stay on one line ---------- */
+@media (max-width:1180px){
+  .tray{flex-basis:100%;margin-top:0;padding:14px 16px;border-radius:24px}
+}
 /* ---------- Medium screens: left column moves below ---------- */
 @media (max-width:1100px){
   .layout{grid-template-columns:minmax(0,1fr) 280px}
