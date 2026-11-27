@@ -1,0 +1,113 @@
+:root{
+  --paper:#E8F2EC; --surface:#FFFFFF; --ink:#1F3A33; --muted:#587469; --line:#C6DBD1;
+  --teal:#2C7D6D; --mustard:#F2B630; --mustard-ink:#3A2A00; --soft:#F4F9F6;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#14201B; --surface:#1C2A25; --ink:#E1EEE7; --muted:#98B2A8; --line:#30473F;
+    --teal:#62C2AE; --mustard:#F2B630; --mustard-ink:#2A1E00; --soft:#22332D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#14201B; --surface:#1C2A25; --ink:#E1EEE7; --muted:#98B2A8; --line:#30473F;
+  --teal:#62C2AE; --mustard:#F2B630; --mustard-ink:#2A1E00; --soft:#22332D;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:400 15px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 18px 56px}
+
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:800 clamp(34px,6vw,54px)/.95 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0;letter-spacing:-.01em}
+h1 .px{display:inline-grid;grid-template-columns:repeat(3,9px);gap:2px;vertical-align:middle;margin-left:10px;transform:translateY(-6px)}
+h1 .px i{width:9px;height:9px;border-radius:2px;display:block}
+.lede{margin:8px 0 0;color:var(--muted);max-width:58ch}
+h2{font:700 21px/1.2 "Baloo 2","Be Vietnam Pro",sans-serif;margin:0 0 8px}
+
+.setup{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:18px;align-items:center;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:16px}
+.drop{border:2px dashed var(--line);border-radius:14px;display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--soft)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop .ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--mustard);color:var(--mustard-ink);display:grid;place-items:center;font:800 26px/1 "Baloo 2",sans-serif}
+.drop strong{display:block;font-weight:600}
+.drop span.sub{color:var(--muted);font-size:13px}
+.linkbtn{background:none;border:0;padding:0;color:var(--teal);font-weight:600;text-decoration:underline;cursor:pointer;font-size:13px}
+
+.settings{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row label{font-size:14px}
+.row output{font:700 18px/1 "Baloo 2",sans-serif;min-width:2ch}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:120px}
+select{background:var(--soft);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.check input{accent-color:var(--teal);width:17px;height:17px}
+.hint{font-size:12.5px;color:var(--muted)}
+.apply{display:none;background:var(--mustard);color:var(--mustard-ink);border:0;border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.apply.show{display:inline-block}
+
+.previews{display:flex;gap:12px}
+.previews figure{margin:0;text-align:center}
+.previews canvas{width:92px;height:92px;image-rendering:pixelated;border-radius:10px;border:1.5px solid var(--line);display:block;
+  background:conic-gradient(var(--soft) 25%,var(--surface) 0 50%,var(--soft) 0 75%,var(--surface) 0) 0 0/12px 12px}
+.previews figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;margin-top:20px;align-items:start}
+.board{background:var(--surface);border-radius:20px;border:1.5px solid var(--line);padding:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--paper);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--mustard);color:var(--mustard-ink)}
+.toggles{display:flex;gap:14px;flex-wrap:wrap}
+
+/* Hàng ô màu: giống thứ tự hàng màu trong game (15 ô + ô trong suốt ở cuối) */
+.hang-mau{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border-radius:16px;padding:8px 10px}
+.o-mau{position:relative;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(0,0,0,.15);padding:0;cursor:pointer;
+  display:grid;place-items:center;font:700 15px/1 "Baloo 2",sans-serif;transition:transform .12s}
+.o-mau .nhan{position:absolute;bottom:-5px;right:-6px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;
+  font:700 10px/16px "Be Vietnam Pro",sans-serif;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.o-mau[data-trang-thai="can-chinh"] .nhan{background:var(--mustard);color:var(--mustard-ink);border-color:transparent}
+.o-mau[data-trang-thai="khong-dung"]{opacity:.45;border-style:dashed}
+.o-mau[data-trang-thai="trong-suot"]{background:conic-gradient(#ddd 25%,#fff 0 50%,#ddd 0 75%,#fff 0) 0 0/10px 10px;color:#333}
+.o-mau.chon{transform:scale(1.18);box-shadow:0 0 0 3px var(--mustard);z-index:1}
+.o-mau.mo{opacity:.35}
+.tom-tat{margin:8px 2px 10px;font-size:13.5px;color:var(--muted);min-height:1.2em}
+.tom-tat b{color:var(--ink)}
+
+.chart-wrap{position:relative}
+#chart{display:block;width:100%;border-radius:8px}
+.empty{display:grid;place-items:center;text-align:center;min-height:340px;border:2px dashed var(--line);border-radius:14px;color:var(--muted);padding:24px}
+.empty p{max-width:40ch;margin:6px auto 0}
+.under{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.status{font-size:13.5px;color:var(--muted);min-height:1.5em}
+.progress-box{display:flex;align-items:center;gap:10px;min-width:220px;flex:1;max-width:360px}
+.progress{height:9px;border-radius:999px;background:var(--paper);overflow:hidden;flex:1}
+.progress>i{display:block;height:100%;background:var(--teal);width:0;transition:width .2s}
+.progress-box span{font-size:13px;color:var(--muted);white-space:nowrap}
+
+aside{display:grid;gap:16px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+.panel{background:var(--surface);border-radius:20px;border:1.5px solid var(--line);padding:16px}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}
+.steps li::marker{font-weight:700;color:var(--teal)}
+.ghost{background:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.ghost:hover{border-color:var(--teal);color:var(--ink)}
+
+@media (max-width:940px){
+  .main{grid-template-columns:1fr}
+  aside{position:static}
+}
+@media (max-width:760px){
+  .setup{grid-template-columns:1fr}
+  .previews{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
