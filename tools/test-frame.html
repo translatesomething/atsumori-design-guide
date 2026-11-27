@@ -88,8 +88,22 @@ function runScenarios(d, w) {
   return out;
 }
 
+// ?reload=1: save the demo drawing to localStorage, reload the page without ?demo, and report what the restored page shows.
+function runReload(w) {
+  const S = w.__state, Store = w.eval('Store');
+  w.localStorage.setItem(Store.KEY, Store.serialize({ src: S.src, slots: S.slots, grid: S.grid, done: S.done, settings: S.settings,
+    nums: S.nums, guides: S.guides, drawerOpen: S.drawerOpen, edited: S.edited, presetUsed: S.presetUsed }));
+  const expected = S.presetUsed;
+  f.onload = () => {
+    const d = f.contentDocument, opt = d.querySelector('#preset option[value="0"]');
+    document.body.dataset.check = JSON.stringify({ reload: { option0: opt ? opt.textContent : '', summary: d.getElementById('summary').textContent, expectedPreset: expected } });
+    try { f.contentWindow.localStorage.removeItem(Store.KEY); } catch (e) {}
+  };
+  f.src = '../index.html';
+}
 f.onload = () => {
   const poll = () => {
+    if (q.get('reload')) { try { if (f.contentDocument.body.dataset.check) return runReload(f.contentWindow); } catch (e) {} return setTimeout(poll, 100); }
     let check = null;
     try {
       check = f.contentDocument.body.dataset.check;

@@ -385,7 +385,11 @@ $('#resetDone').onclick = () => { if (!S.grid) return; S.done.fill(0); save(); r
 new ResizeObserver(() => layout()).observe($('#chartWrap'));
 if (document.fonts) document.fonts.ready.then(reqDraw);
 
-if (load()) lastFit = S.settings.fit;
+if (load()) {
+  lastFit = S.settings.fit;
+  // Per-preset edit counts are not saved; recompute them for the preset select only (the restored drawing is untouched).
+  if (S.src) S.presetResults = Converter.pickPreset(S.src, S.settings).results;
+}
 renderAll();
 
 if (DEMO) {
